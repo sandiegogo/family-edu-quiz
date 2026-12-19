@@ -527,6 +527,98 @@
     }
 
     .hidden { display: none !important; }
+    .cat-page {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 60;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: calc(16px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    }
+    .cat-page-inner {
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .cat-page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .cat-page-head h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+    .cat-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 4px 0 8px;
+      letter-spacing: 0.02em;
+    }
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 340px) {
+      .cat-grid { grid-template-columns: 1fr; }
+    }
+    .cat-card {
+      text-align: left;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .cat-card:active { transform: scale(0.99); }
+    .cat-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .cat-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cat-card-name {
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .cat-card-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .cat-card-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .cat-card-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .cat-card-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+    }
     footer { text-align: center; font-size: 12px; color: var(--muted); }
     footer a { color: var(--primary); text-decoration: none; }
     @media (max-width: 560px) {
@@ -673,6 +765,25 @@
     <footer id="footer-info">
       修改线上 <code>questions.json</code> 或点右上角「题库管理」即可随时扩展新题。
     </footer>
+  </div>
+
+  <!-- 所有问题类型弹窗页 -->
+  <div id="categories-page" class="cat-page hidden" role="dialog" aria-modal="true" aria-label="所有问题类型">
+    <div class="cat-page-inner">
+      <div class="cat-page-head">
+        <h2>所有问题类型</h2>
+        <button id="close-cat-page-btn" class="btn" type="button">← 返回答题</button>
+      </div>
+      <div id="cat-page-all"></div>
+      <div>
+        <div class="cat-section-title">按问题类型浏览</div>
+        <div id="cat-page-grid" class="cat-grid"></div>
+      </div>
+      <div>
+        <div class="cat-section-title">专项练习</div>
+        <div id="cat-page-special" class="cat-grid"></div>
+      </div>
+    </div>
   </div>
 
   <!-- 题库管理 Modal -->
@@ -1977,7 +2088,7 @@
       $("mode-instant").classList.toggle("active", state.mode === "instant");
       $("mode-exam").classList.toggle("active", state.mode === "exam");
 
-      // Category tabs + special tabs (错题集 / 我的收藏) + datalist
+      // Category bar: 「全部 ▾」打开所有问题类型页面 + 当前已选类型 + 错题集 + 我的收藏
       const categories = getCategories();
       const tabs = $("category-tabs");
       tabs.innerHTML = "";
@@ -1993,15 +2104,23 @@
         render();
       };
 
-      categories.forEach((cat) => {
-        const count = getBasePool(cat).length;
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `tab-btn ${!state.wrongOnly && state.category === cat ? "active" : ""}`;
-        btn.textContent = `${cat} (${count})`;
-        btn.onclick = () => selectCategory(cat);
-        tabs.appendChild(btn);
-      });
+      const allCount = state.allQuestions.length;
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = `tab-btn ${!state.wrongOnly && state.category === "全部" ? "active" : ""}`;
+      allBtn.textContent = `全部 (${allCount}) ▾`;
+      allBtn.onclick = () => openCategoriesPage();
+      tabs.appendChild(allBtn);
+
+      if (!state.wrongOnly && state.category !== "全部" && state.category !== SPECIAL_WRONG && state.category !== SPECIAL_FAV) {
+        const curCount = getBasePool(state.category).length;
+        const curBtn = document.createElement("button");
+        curBtn.type = "button";
+        curBtn.className = "tab-btn active";
+        curBtn.textContent = `${state.category} (${curCount})`;
+        curBtn.onclick = () => openCategoriesPage();
+        tabs.appendChild(curBtn);
+      }
 
       const wrongCount = state.allQuestions.filter((q) => state.wrongIds.includes(q.id)).length;
       const wrongTab = document.createElement("button");
@@ -2442,6 +2561,85 @@
       render();
     };
 
+    function makeCatCard(title, items, catKey, accentColor) {
+      const done = items.filter((q) => Boolean(state.answers[q.id])).length;
+      const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `cat-card ${!state.wrongOnly && state.category === catKey ? "active" : ""}`;
+
+      const top = document.createElement("div");
+      top.className = "cat-card-top";
+      const nameEl = document.createElement("span");
+      nameEl.className = "cat-card-name";
+      nameEl.textContent = title;
+      const countEl = document.createElement("span");
+      countEl.className = "cat-card-count";
+      if (accentColor) countEl.style.color = accentColor;
+      countEl.textContent = `${items.length} 题`;
+      top.appendChild(nameEl);
+      top.appendChild(countEl);
+
+      const sub = document.createElement("div");
+      sub.className = "cat-card-sub";
+      sub.textContent = catKey === SPECIAL_WRONG
+        ? "答错自动收录，重练答对自动移出"
+        : catKey === SPECIAL_FAV
+        ? "标记的重点题目集中回顾"
+        : `已答 ${done} / ${items.length} 题`;
+
+      const bar = document.createElement("div");
+      bar.className = "cat-card-bar";
+      const fill = document.createElement("div");
+      fill.className = "cat-card-fill";
+      fill.style.width = `${pct}%`;
+      if (accentColor) fill.style.background = accentColor;
+      bar.appendChild(fill);
+
+      card.appendChild(top);
+      card.appendChild(sub);
+      if (catKey !== SPECIAL_WRONG && catKey !== SPECIAL_FAV) card.appendChild(bar);
+
+      card.onclick = () => {
+        state.category = catKey;
+        state.wrongOnly = false;
+        if (catKey === SPECIAL_WRONG) state.wrongAnswers = {};
+        state.pool = getPool(catKey);
+        state.currentIndex = 0;
+        state.submitted = false;
+        $("result-view").classList.add("hidden");
+        $("quiz-view").style.display = "flex";
+        closeCategoriesPage();
+        render();
+      };
+      return card;
+    }
+
+    function openCategoriesPage() {
+      const allBox = $("cat-page-all");
+      allBox.innerHTML = "";
+      allBox.appendChild(makeCatCard("全部题目", state.allQuestions, "全部"));
+
+      const grid = $("cat-page-grid");
+      grid.innerHTML = "";
+      getCategories().filter((c) => c !== "全部").forEach((cat) => {
+        grid.appendChild(makeCatCard(cat, getBasePool(cat), cat));
+      });
+
+      const sp = $("cat-page-special");
+      sp.innerHTML = "";
+      sp.appendChild(makeCatCard("错题集", getBasePool(SPECIAL_WRONG), SPECIAL_WRONG, "var(--error)"));
+      sp.appendChild(makeCatCard("我的收藏", getBasePool(SPECIAL_FAV), SPECIAL_FAV, "var(--warning)"));
+
+      $("categories-page").classList.remove("hidden");
+    }
+
+    function closeCategoriesPage() {
+      $("categories-page").classList.add("hidden");
+    }
+
+    $("close-cat-page-btn").onclick = closeCategoriesPage;
+
     // Modal events
     const openModal = () => $("manage-modal").classList.remove("hidden");
     const closeModal = () => $("manage-modal").classList.add("hidden");
@@ -2547,6 +2745,10 @@
     }
 
     document.addEventListener("keydown", (e) => {
+      if (!$("categories-page").classList.contains("hidden")) {
+        if (e.key === "Escape") closeCategoriesPage();
+        return;
+      }
       if (!$("manage-modal").classList.contains("hidden")) return;
       if ($("quiz-view").style.display === "none") return;
       const tag = (e.target && e.target.tagName) || "";
