@@ -1,4 +1,4 @@
-const CACHE_NAME = "family-edu-quiz-v6";
+const CACHE_NAME = "family-edu-quiz-v7";
 const ASSETS = ["./", "./index.html", "./questions.json", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {

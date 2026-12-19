@@ -740,9 +740,9 @@
             <button id="open-sync-btn" class="icon-btn" type="button" style="padding:3px 9px;font-size:12px;">🔄 跨设备同步</button>
           </div>
           <div class="legend">
-            <span><i class="dot" style="background:var(--success)"></i>答对</span>
-            <span><i class="dot" style="background:var(--error)"></i>答错</span>
-            <span><i class="dot" style="background:var(--primary)"></i>已选</span>
+            <span><i class="dot" style="background:var(--success)"></i>答对 <strong id="cnt-correct" style="color:var(--text);font-variant-numeric:tabular-nums;">0</strong></span>
+            <span><i class="dot" style="background:var(--error)"></i>答错 <strong id="cnt-wrong" style="color:var(--text);font-variant-numeric:tabular-nums;">0</strong></span>
+            <span><i class="dot" style="background:var(--primary)"></i>已选 <strong id="cnt-answered" style="color:var(--text);font-variant-numeric:tabular-nums;">0</strong></span>
           </div>
         </div>
         <div id="nav-grid" class="nav-grid"></div>
@@ -2337,6 +2337,9 @@
       // Nav grid
       const nav = $("nav-grid");
       nav.innerHTML = "";
+      let correctCnt = 0;
+      let wrongCnt = 0;
+      let answeredCnt = 0;
       state.pool.forEach((item, idx) => {
         const b = document.createElement("button");
         b.type = "button";
@@ -2344,11 +2347,24 @@
         b.className = "nav-btn";
         if (idx === state.currentIndex) b.classList.add("current");
         const c = activeAnswers[item.id];
-        if (isRevealed(item) && c) b.classList.add(c === item.answer ? "correct" : "wrong");
-        else if (c) b.classList.add("answered");
+        if (isRevealed(item) && c) {
+          if (c === item.answer) {
+            b.classList.add("correct");
+            correctCnt++;
+          } else {
+            b.classList.add("wrong");
+            wrongCnt++;
+          }
+        } else if (c) {
+          b.classList.add("answered");
+          answeredCnt++;
+        }
         b.onclick = () => { state.currentIndex = idx; render(); };
         nav.appendChild(b);
       });
+      $("cnt-correct").textContent = correctCnt;
+      $("cnt-wrong").textContent = wrongCnt;
+      $("cnt-answered").textContent = answeredCnt;
     }
 
     function showResults() {
