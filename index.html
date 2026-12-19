@@ -199,6 +199,60 @@
       color: var(--muted);
       font-size: 14px;
     }
+    .search-wrap {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+    .search-input-box {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      padding: 9px 36px 9px 34px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px; /* Prevents iOS Safari auto-zoom */
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
 
     .tabs {
       display: flex;
@@ -518,6 +572,15 @@
           <button id="manage-btn" class="icon-btn" type="button">题库管理</button>
         </div>
       </div>
+
+      <div class="search-wrap">
+        <div class="search-input-box">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input id="search-input" class="search-input" type="search" placeholder="搜索题目关键词或类型（如：青春期、手机、心理韧性）" aria-label="搜索题目或类型" />
+          <button id="search-clear-btn" class="search-clear hidden" type="button" aria-label="清除搜索">✕</button>
+        </div>
+      </div>
+      <div id="search-meta" class="search-meta hidden"></div>
 
       <div id="category-tabs" class="tabs"></div>
 
@@ -1785,6 +1848,7 @@
       wrongAnswers: {},
       favorites: Array.isArray(savedMeta.favorites) ? savedMeta.favorites : [],
       wrongIds: Array.isArray(savedMeta.wrongIds) ? savedMeta.wrongIds : [],
+      searchQuery: "",
       submitted: false,
       wrongOnly: false
     };
@@ -1855,10 +1919,33 @@
       return ["全部", ...new Set(state.allQuestions.map((q) => q.category))];
     }
 
-    function getPool(cat) {
+    function getBasePool(cat) {
       if (cat === SPECIAL_WRONG) return state.allQuestions.filter((q) => state.wrongIds.includes(q.id));
       if (cat === SPECIAL_FAV) return state.allQuestions.filter((q) => state.favorites.includes(q.id));
       return cat === "全部" ? [...state.allQuestions] : state.allQuestions.filter((q) => q.category === cat);
+    }
+
+    function matchesSearch(q, query) {
+      const trimmed = String(query || "").trim().toLowerCase();
+      if (!trimmed) return true;
+      const tokens = trimmed.split(/\s+/);
+      const haystack = [
+        q.category,
+        q.question,
+        q.options.A,
+        q.options.B,
+        q.options.C,
+        q.options.D,
+        q.section,
+        q.sourceTitle,
+        q.explanation
+      ].join(" ").toLowerCase();
+      return tokens.every((t) => haystack.includes(t));
+    }
+
+    function getPool(cat) {
+      const base = getBasePool(cat);
+      return state.searchQuery.trim() ? base.filter((q) => matchesSearch(q, state.searchQuery)) : base;
     }
 
     function saveProgress() {
@@ -1907,7 +1994,7 @@
       };
 
       categories.forEach((cat) => {
-        const count = getPool(cat).length;
+        const count = getBasePool(cat).length;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `tab-btn ${!state.wrongOnly && state.category === cat ? "active" : ""}`;
@@ -1958,16 +2045,33 @@
         : `已答 ${answered} / ${total}`;
       $("progress-fill").style.width = `${total ? Math.round((answered / total) * 100) : 0}%`;
 
-      // Empty state handling for 错题集 / 我的收藏
+      // Search bar UI
+      const hasQuery = Boolean(state.searchQuery.trim());
+      $("search-clear-btn").classList.toggle("hidden", !hasQuery);
+      const searchMeta = $("search-meta");
+      if (hasQuery) {
+        searchMeta.classList.remove("hidden");
+        searchMeta.textContent = `关键词「${state.searchQuery.trim()}」在当前分类下共匹配 ${state.pool.length} 题`;
+      } else {
+        searchMeta.classList.add("hidden");
+      }
+
+      // Empty state handling for 搜索 / 错题集 / 我的收藏
       const isEmpty = total === 0;
       $("wrong-bar").classList.toggle("hidden", state.category !== SPECIAL_WRONG || isEmpty);
       $("empty-card").classList.toggle("hidden", !isEmpty);
       $("question-card").classList.toggle("hidden", isEmpty);
       $("nav-card").classList.toggle("hidden", isEmpty);
       if (isEmpty) {
-        $("empty-text").textContent = state.category === SPECIAL_WRONG
-          ? "错题集目前是空的。平时答错的题目会自动收录到这里。"
-          : "还没有收藏任何题目。做题时点击右上角「☆ 收藏」即可加入。";
+        if (hasQuery) {
+          $("empty-text").textContent = `未找到包含「${state.searchQuery.trim()}」的题目。`;
+          $("empty-back-btn").textContent = state.category === "全部" ? "清除搜索" : "在全部题目中搜索";
+        } else {
+          $("empty-text").textContent = state.category === SPECIAL_WRONG
+            ? "错题集目前是空的。平时答错的题目会自动收录到这里。"
+            : "还没有收藏任何题目。做题时点击右上角「☆ 收藏」即可加入。";
+          $("empty-back-btn").textContent = "返回全部题目";
+        }
         return;
       }
 
@@ -2290,12 +2394,35 @@
       render();
     };
     $("empty-back-btn").onclick = () => {
-      state.category = "全部";
+      if (state.searchQuery.trim() && state.category !== "全部") {
+        state.category = "全部";
+      } else {
+        state.searchQuery = "";
+        $("search-input").value = "";
+      }
       state.wrongOnly = false;
-      state.pool = getPool("全部");
+      state.pool = getPool(state.category);
       state.currentIndex = 0;
       state.submitted = false;
       render();
+    };
+    $("search-input").addEventListener("input", (e) => {
+      state.searchQuery = e.target.value;
+      state.wrongOnly = false;
+      state.pool = getPool(state.category);
+      state.currentIndex = 0;
+      state.submitted = false;
+      $("result-view").classList.add("hidden");
+      $("quiz-view").style.display = "flex";
+      render();
+    });
+    $("search-clear-btn").onclick = () => {
+      state.searchQuery = "";
+      $("search-input").value = "";
+      state.pool = getPool(state.category);
+      state.currentIndex = 0;
+      render();
+      $("search-input").focus();
     };
     $("remove-wrong-btn").onclick = () => {
       const q = state.pool[state.currentIndex];
