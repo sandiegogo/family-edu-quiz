@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="家庭教育问答" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>家庭教育选择题</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --card: #ffffff;
+      --surface: #f2f4f8;
+      --text: #18202c;
+      --muted: #5f6c80;
+      --border: #e2e6ee;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --success-soft: #f0fdf4;
+      --success-border: #86efac;
+      --error: #dc2626;
+      --error-soft: #fef2f2;
+      --error-border: #fca5a5;
+      --warning: #d97706;
+      --warning-soft: #fffbeb;
+      --radius: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f141c;
+        --card: #181f2a;
+        --surface: #121821;
+        --text: #e8edf5;
+        --muted: #98a4b8;
+        --border: #2a3444;
+        --primary: #60a5fa;
+        --primary-soft: #1a2942;
+        --primary-fg: #0b1220;
+        --success: #4ade80;
+        --success-soft: #11261a;
+        --success-border: #1e6036;
+        --error: #f87171;
+        --error-soft: #2b1518;
+        --error-border: #7f292e;
+        --warning: #fbbf24;
+        --warning-soft: #292012;
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    button, input, textarea, select { touch-action: manipulation; font-family: inherit; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 18px 14px calc(34px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+    }
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .title-group h1 {
+      margin: 6px 0 3px;
+      font-size: 21px;
+      line-height: 1.3;
+    }
+    .title-group p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .badge-muted { font-size: 12px; color: var(--muted); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-error { background: var(--error-soft); color: var(--error); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+
+    .mode-switch {
+      display: inline-flex;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .mode-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .mode-switch button.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 8px;
+      margin-top: 14px;
+      padding-bottom: 2px;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    .progress-wrap {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-track {
+      height: 8px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .q-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .q-title {
+      margin: 0 0 16px;
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .opt-btn {
+      width: 100%;
+      min-height: 52px;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.5;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .opt-btn:active:not(:disabled) { transform: scale(0.99); }
+    @media (hover: hover) {
+      .opt-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        border-color: var(--primary);
+        background: var(--primary-soft);
+      }
+    }
+    .opt-btn:disabled { cursor: default; }
+    .opt-btn.selected { border-color: var(--primary); background: var(--primary-soft); }
+    .opt-btn.correct { border-color: var(--success); background: var(--success-soft); }
+    .opt-btn.wrong { border-color: var(--error); background: var(--error-soft); }
+    .opt-letter {
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--card);
+      border: 1px solid var(--border);
+      margin-top: 1px;
+    }
+    .opt-btn.selected .opt-letter { background: var(--primary); color: var(--primary-fg); border-color: transparent; }
+    .opt-btn.correct .opt-letter { background: var(--success); color: #fff; border-color: transparent; }
+    .opt-btn.wrong .opt-letter { background: var(--error); color: #fff; border-color: transparent; }
+    .opt-text { flex: 1; }
+    .opt-tag { font-size: 12px; font-weight: 600; flex-shrink: 0; margin-top: 2px; }
+    .opt-btn.correct .opt-tag { color: var(--success); }
+    .opt-btn.wrong .opt-tag { color: var(--error); }
+
+    .exp-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .exp-box.correct { background: var(--success-soft); border-color: var(--success-border); }
+    .exp-box.wrong { background: var(--error-soft); border-color: var(--error-border); }
+    .exp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; }
+    .exp-box p { margin: 4px 0; }
+    .exp-source { font-size: 12px; color: var(--muted); }
+    .exp-source a { color: var(--primary); text-decoration: none; }
+
+    .actions {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .btn-danger { color: var(--error); border-color: var(--error-border); background: var(--error-soft); }
+    .hint { font-size: 12px; color: var(--muted); }
+
+    .nav-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .legend { display: flex; gap: 12px; }
+    .legend span { display: inline-flex; align-items: center; gap: 4px; }
+    .dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+    .nav-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-btn.current { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .nav-btn.answered { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+    .nav-btn.correct { background: var(--success); border-color: var(--success); color: #fff; }
+    .nav-btn.wrong { background: var(--error); border-color: var(--error); color: #fff; }
+
+    .result-head { text-align: center; }
+    .result-score { font-size: 44px; font-weight: 800; margin: 8px 0 4px; font-variant-numeric: tabular-nums; }
+    .breakdown {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .b-card { border: 1px solid var(--border); background: var(--surface); border-radius: 12px; padding: 12px; font-size: 12px; }
+    .b-top { display: flex; justify-content: space-between; margin-bottom: 8px; font-weight: 600; }
+    .b-bar { height: 6px; border-radius: 999px; background: var(--card); overflow: hidden; }
+    .b-fill { height: 100%; border-radius: 999px; }
+    .result-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .review-list { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+    .review-item { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: var(--card); }
+    .review-item.wrong { background: var(--error-soft); border-color: var(--error-border); }
+    .review-item p { margin: 6px 0 0; font-size: 13px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    @media (min-width: 640px) {
+      .modal-backdrop { align-items: center; }
+    }
+    .modal {
+      width: 100%;
+      max-width: 600px;
+      max-height: 88vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 18px; }
+    .m-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 11px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 16px; /* Prevents iOS Safari auto-zoom */
+    }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .toast {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--card);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 999px;
+      z-index: 80;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .hidden { display: none !important; }
+    footer { text-align: center; font-size: 12px; color: var(--muted); }
+    footer a { color: var(--primary); text-decoration: none; }
+    @media (max-width: 560px) {
+      .hint { display: none; }
+      .card { padding: 16px; border-radius: 14px; }
+      .title-group h1 { font-size: 19px; }
+      .q-title { font-size: 16px; margin-bottom: 14px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .actions {
+        position: sticky;
+        bottom: 0;
+        margin: 18px -16px -16px;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+        background: var(--card);
+        border-radius: 0 0 14px 14px;
+        box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.05);
+        z-index: 10;
+      }
+      .btn { min-height: 42px; padding: 10px 16px; font-size: 14px; }
+      .nav-btn { width: 38px; height: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="container">
+    <header class="card">
+      <div class="header-top">
+        <div class="title-group">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge">可扩展题库</span>
+            <span id="bank-status" class="badge-muted">加载题库中…</span>
+          </div>
+          <h1 id="app-title">家庭教育选择题</h1>
+          <p id="app-subtitle">支持从 questions.json 自动更新，也可在手机上直接加题。</p>
+        </div>
+        <div class="header-controls">
+          <div class="mode-switch" role="group" aria-label="答题模式">
+            <button id="mode-instant" class="active" type="button">即答即解</button>
+            <button id="mode-exam" type="button">交卷评分</button>
+          </div>
+          <button id="manage-btn" class="icon-btn" type="button">题库管理</button>
+        </div>
+      </div>
+
+      <div id="category-tabs" class="tabs"></div>
+
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progress-text">第 1 / 12 题</span>
+          <span id="score-live">已答 0 / 12</span>
+        </div>
+        <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+      </div>
+    </header>
+
+    <main id="quiz-view" style="display:flex;flex-direction:column;gap:16px;">
+      <section class="card">
+        <div class="q-meta">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="q-cat" class="badge"></span>
+            <span id="q-sec" class="badge-muted"></span>
+          </div>
+          <span id="q-status" class="badge hidden"></span>
+        </div>
+
+        <h2 id="q-title" class="q-title"></h2>
+        <div id="options-box" class="options"></div>
+
+        <div id="exp-box" class="exp-box hidden">
+          <div class="exp-head">
+            <span id="exp-badge" class="badge"></span>
+            <span id="exp-answer"></span>
+          </div>
+          <p id="exp-text"></p>
+          <p id="exp-src" class="exp-source"></p>
+        </div>
+
+        <div class="actions">
+          <button id="prev-btn" class="btn" type="button">上一题</button>
+          <span class="hint">快捷键：A/B/C/D 作答 · Enter 下一题</span>
+          <div style="display:flex;gap:8px;">
+            <button id="submit-btn" class="btn btn-primary hidden" type="button">查看结果</button>
+            <button id="next-btn" class="btn btn-primary" type="button">下一题</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" style="padding:16px 20px;">
+        <div class="nav-header">
+          <strong style="color:var(--text);">题号导航</strong>
+          <div class="legend">
+            <span><i class="dot" style="background:var(--success)"></i>答对</span>
+            <span><i class="dot" style="background:var(--error)"></i>答错</span>
+            <span><i class="dot" style="background:var(--primary)"></i>已选</span>
+          </div>
+        </div>
+        <div id="nav-grid" class="nav-grid"></div>
+      </section>
+    </main>
+
+    <section id="result-view" class="hidden">
+      <div class="card result-head">
+        <span class="badge">答题报告</span>
+        <div id="result-score" class="result-score">0 / 0</div>
+        <p id="result-rate" class="badge-muted" style="margin:0;"></p>
+        <p id="result-comment" style="max-width:560px;margin:12px auto 0;font-size:14px;"></p>
+        <div id="result-breakdown" class="breakdown" style="text-align:left;"></div>
+        <div class="result-btns">
+          <button id="retry-wrong-btn" class="btn hidden" type="button">只重做错题</button>
+          <button id="review-all-btn" class="btn" type="button">回看全部解析</button>
+          <button id="restart-btn" class="btn btn-primary" type="button">重新开始</button>
+        </div>
+      </div>
+      <div id="review-list" class="review-list"></div>
+    </section>
+
+    <footer id="footer-info">
+      修改线上 <code>questions.json</code> 或点右上角「题库管理」即可随时扩展新题。
+    </footer>
+  </div>
+
+  <!-- 题库管理 Modal -->
+  <div id="manage-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="题库管理">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>题库管理</h2>
+        <button id="close-modal-btn" class="icon-btn" type="button">关闭</button>
+      </div>
+
+      <div class="m-tabs">
+        <button class="tab-btn active" data-mtab="add" type="button">新增一题</button>
+        <button class="tab-btn" data-mtab="import" type="button">导入 / 导出</button>
+      </div>
+
+      <!-- 新增单题 -->
+      <form id="add-form">
+        <div class="grid-2">
+          <div class="field">
+            <label for="f-category">分类（可填新分类）</label>
+            <input id="f-category" type="text" list="cat-list" placeholder="如：教育目标 / 习惯培养" required />
+            <datalist id="cat-list"></datalist>
+          </div>
+          <div class="field">
+            <label for="f-answer">正确答案</label>
+            <select id="f-answer">
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="f-source">来源文章/书籍（选填）</label>
+            <input id="f-source" type="text" placeholder="如：AI时代下的父母教育观" />
+          </div>
+          <div class="field">
+            <label for="f-section">章节/小节（选填）</label>
+            <input id="f-section" type="text" placeholder="如：第三部分 · 亲子沟通" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-question">题干</label>
+          <textarea id="f-question" placeholder="输入选择题问题..." required></textarea>
+        </div>
+        <div class="field">
+          <label for="f-opt-a">选项 A</label>
+          <input id="f-opt-a" type="text" required />
+        </div>
+        <div class="field">
+          <label for="f-opt-b">选项 B</label>
+          <input id="f-opt-b" type="text" required />
+        </div>
+        <div class="field">
+          <label for="f-opt-c">选项 C</label>
+          <input id="f-opt-c" type="text" required />
+        </div>
+        <div class="field">
+          <label for="f-opt-d">选项 D</label>
+          <input id="f-opt-d" type="text" required />
+        </div>
+        <div class="field">
+          <label for="f-exp">解析（选填）</label>
+          <textarea id="f-exp" placeholder="答案依据或延伸思考..."></textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="submit" class="btn btn-primary">保存到本地题库</button>
+        </div>
+      </form>
+
+      <!-- 导入导出 -->
+      <div id="import-pane" class="hidden">
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
+          本机当前共 <strong id="bank-count-label">0</strong> 题（线上默认 <strong id="remote-count-label">0</strong> 题，本地新增 <strong id="custom-count-label">0</strong> 题）。
+        </p>
+
+        <div class="field">
+          <label for="import-json">粘贴 JSON 题库（支持题库数组或完整 questions.json）</label>
+          <textarea id="import-json" style="min-height:110px;font-size:13px;" placeholder='[{"category":"亲子沟通","question":"...","options":{"A":"...","B":"...","C":"...","D":"..."},"answer":"B","explanation":"..."}]'></textarea>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+          <button id="import-append-btn" class="btn btn-primary" type="button">追加合并</button>
+          <button id="import-replace-btn" class="btn" type="button">覆盖本地题库</button>
+          <label class="btn" style="display:inline-flex;align-items:center;">
+            选择 .json 文件
+            <input id="import-file" type="file" accept=".json,application/json" style="display:none;" />
+          </label>
+        </div>
+
+        <div style="padding-top:14px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;">
+          <button id="sync-remote-btn" class="btn" type="button">刷新线上最新题库</button>
+          <button id="copy-json-btn" class="btn" type="button">复制完整 JSON</button>
+          <button id="download-json-btn" class="btn" type="button">下载 questions.json</button>
+          <button id="reset-bank-btn" class="btn btn-danger" type="button">恢复为线上默认</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:0;">
+          想同步到所有人：把导出的 <code>questions.json</code> 替换到 GitHub / 托管平台即可，iPhone 下次联网刷新自动拿到新题。
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 本地直接双击 file:// 打开时的内置兜底题库；联网部署时会优先读取同目录的 questions.json
+    const FALLBACK_BANK = {
+      title: "家庭教育选择题",
+      subtitle: "持续扩充的家庭教育思考题库",
+      questions: [
+        {
+          id: "edu-001",
+          category: "教育目标",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "开篇 · 三个基本概念",
+          question: "住在海外的华人父母常纠结：“时间精力有限，应该多花时间教孩子中国传统文化，还是让他更好地融入当地社会？”按演讲中引入的经济学框架，这主要属于哪类问题？",
+          options: { A: "实证问题——可通过心理学统计验证哪种选择一定更正确", B: "规范问题——涉及家长自身价值观取舍，关键在于是否接受对应后果", C: "记忆问题——只要照搬上一辈父母的育儿经验即可解决", D: "考核问题——应以学校考试大纲是否收录作为唯一判断依据" },
+          answer: "B",
+          explanation: "文章将教育问题分为规范问题（判断好坏的价值观问题）、实证问题（客观规律）和决策问题（有限资源如何分配）。海外家庭在传统文化与融入当地社会间的取舍属于“规范问题”，没有统一标准，关键是看清后果并确认自己能否接受。"
+        },
+        {
+          id: "edu-002",
+          category: "教育目标",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第一部分 · 两个失败案例",
+          question: "有的家长在孩子幼年时说“不鸡娃、快乐就好”，五六年级却焦虑报班；另一类家长起初咬定“非清北哈佛不上”，后来却觉得“考上高中就行”甚至干脆不管了。这两类案例共同反映的核心问题是什么？",
+          options: { A: "父母的学历不够高，没有能力辅导孩子高年级课程", B: "孩子早期报的校外辅导班不够多，错过了起跑线", C: "一开始没有想清自己的价值观，或把目标压缩到单一、不可控的“考名校”上", D: "学校义务教育体制完全没有能力教授基础知识" },
+          answer: "C",
+          explanation: "前者因未真正确认自身价值观、也未创造让孩子获得反馈的环境而中途调头；后者因将目标压缩到唯一且很大程度取决于天赋的“考哪所大学”上，产生无力感而放弃陪伴，反而错失了高中阶段最关键的引导时机。"
+        },
+        {
+          id: "edu-003",
+          category: "教育目标",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第一部分 · 教育的四个根本目标",
+          question: "按照演讲中对“自由”与“快乐”的定义，下列表述哪一项是正确的？",
+          options: { A: "自由 = 你做出的贡献 − 你索取的回报；快乐 = 你获得的回报 − 你的欲望", B: "自由 = 想干什么就干什么；快乐 = 完全不设欲望、不创造价值", C: "自由 = 父母提供的物质基础；快乐 = 所有学科都稳定考第一名", D: "自由 = 远离社会分工与规则；快乐 = 短期内获得尽可能多的娱乐刺激" },
+          answer: "A",
+          explanation: "文章指出，没有创造价值作为基础的“躺平啃老”不是真正的自由与快乐。你为社会贡献越大、索取越少就越自由；当回报大于欲望时才会快乐。因此多元目标与自由必须建立在前面三个教育目标之上。"
+        },
+        {
+          id: "edu-004",
+          category: "教育目标",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第一部分 · 掌握常识，融入社会",
+          question: "家长疑惑：“生活中好像用不到，孩子为什么还要学文言文、诗词歌赋和基础理化生？”按演讲观点，学校教授这些共同常识最基础的作用是什么？",
+          options: { A: "仅仅是为了在升学考试中筛选出记忆力最强的学生", B: "让每个孩子从小就具备独立开展前沿科学研究的水平", C: "让孩子以后只靠背诵古诗词和公式就能解决所有职场问题", D: "形成共有的价值观、世界观和知识背景，降低人与人之间的沟通成本" },
+          answer: "D",
+          explanation: "文章用引用“落霞与孤鹜齐飞”“掩耳盗铃”以及冬天水管0~4℃结冰膨胀和维修工沟通的例子说明：共同的文化与常识让社会沟通成本降到最低，这是教育最基本的目标之一。"
+        },
+        {
+          id: "edu-005",
+          category: "育儿方法",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第二部分 · 为什么孩子爱游戏不爱学习",
+          question: "很多孩子沉迷游戏却不爱学习，讲道理往往收效甚微。演讲认为两者最核心的差别在于什么？家长可借鉴哪种“单机游戏机制”改善学习体验？",
+          options: { A: "游戏操作比学习更复杂有趣；家长应没收所有电子设备杜绝接触", B: "游戏提供“即时反馈”，学习多为“延迟反馈”；可用积分表/日记营造“数值增长”", C: "游戏不需要任何重复训练；家长应要求孩子每科知识只看一遍", D: "游戏完全依靠随机运气通关；家长应取消一切学习记录和阶段目标" },
+          answer: "B",
+          explanation: "游戏的本质动作其实同样机械重复，但它能让每个行为立刻看到反馈（打怪爆金币、涨经验），而学习短期内往往看似无效。文章总结了单机游戏的四种即时反馈机制：数值增长、成就达成、未知探索、感官刺激。"
+        },
+        {
+          id: "edu-006",
+          category: "育儿方法",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第二部分 · 网络游戏的社交激励",
+          question: "演讲指出网络游戏能让人坚持玩十几年，靠的是四种社交激励机制（情感认同、成就认可、展现优异、影响他人）。关于给孩子创造“展现优异”的环境，作者的建议是什么？",
+          options: { A: "必须把孩子放进所有人都比他强的顶尖圈子，不断刺激他追赶", B: "绝对不能让孩子有任何“炫耀”心理，要常提醒他还差得很远", C: "别让孩子身边所有人都比他强，适度给他一个能感到比多数人做得好的舞台", D: "孩子某科优秀时不要让他给同学讲题，以免浪费自己刷题时间" },
+          answer: "C",
+          explanation: "文章指出，身边所有人都比自己强会打击自信；适度的“炫耀”舞台并非贬义，能强化正向行为。同时更高层的社交激励是“影响他人”，鼓励孩子给同学讲题或做分享，他自己进步可能比被帮助者还快。"
+        },
+        {
+          id: "edu-007",
+          category: "育儿方法",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第二部分 · 亲子沟通四种方式",
+          question: "孩子愿意听老师的话，却常常听不进父母的道理。如果家长想采用效果最好的“诉诸逻辑”方式沟通，演讲认为最高明的做法是什么？",
+          options: { A: "直接摆事实指出孩子哪里做得不好，直到他当场口头认错为止", B: "改用“诉诸权威”或“诉诸威胁”，因为效率最高且立刻见效", C: "不管孩子是什么性格特质，只要有时间就100%只用逻辑推理沟通", D: "核心不是直接讲道理而是讲别人的故事，且最好在孩子犯错之前提前预防性地讲" },
+          answer: "D",
+          explanation: "亲子之间太亲近，直接讲道理容易让孩子觉得被针对、情绪化抵触。而讲故事（尤其是别人的故事）能给听众留出“挽尊”余地；最高明的家长是在“预防阶段”就提前把故事讲好，孩子日后遇到类似情境时一句话就能点醒。"
+        },
+        {
+          id: "edu-008",
+          category: "育儿方法",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第二部分 · 破解“三分钟热度”",
+          question: "孩子看了NBA兴奋地说“我想打篮球”，但练了两周新鲜感过了就放弃。按演讲中“兴趣 = do something，目标 = become something”的观点，家长第一步最该做什么？",
+          options: { A: "树立榜样并多讲背后故事（如科比、乔丹的经历），帮孩子把兴趣引导成目标", B: "立刻花重金请私教强行每天训练，绝对不允许中途休息或退出", C: "顺其自然直接放弃，说明孩子天生缺乏运动基因与毅力", D: "认同孩子“外部条件不好（如球场太少、基因一般）”的归因以安慰他" },
+          answer: "A",
+          explanation: "三分钟热度的本质是只有短暂的兴趣（do something），缺少持续的目标（become something）。文章建议从意愿（兴趣→目标）、认知（客观认识自身差距而非外部归因）、方法（有用且有效）、行为（反馈激励）四个层面引导。"
+        },
+        {
+          id: "edu-009",
+          category: "AI时代",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第三部分 · 四代社会形态变迁",
+          question: "演讲指出中国用40年走完西方400年的路，农业、工业、信息、AI四代社会叠加压缩。面向孩子即将面对的AI社会，社会对人的三个核心要求是什么？",
+          options: { A: "勤劳、简朴、稳定", B: "秩序、协作、扩张", C: "创新、张扬、开放", D: "创意、独立、包容" },
+          answer: "D",
+          explanation: "文章梳理了四代社会要求：农业社会要求“勤劳、简朴、稳定”；工业社会要求“秩序、协作、扩张”；信息社会要求“创新、张扬、开放”；AI社会要求的是“创意、独立、包容”，父母不能再只用“听话守规矩”衡量孩子。"
+        },
+        {
+          id: "edu-010",
+          category: "AI时代",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第三部分 · 财富循环与六大学科",
+          question: "演讲通过社会财富流动循环，总结了AI时代孩子未来参与财富创造的三个大方向及其对应的学科领域。下列哪一项对应完全正确？",
+          options: { A: "效率（自然科学、信息科学）、品质（人文科学、生命科学）、公平（社会科学、管理科学）", B: "效率（文学、艺术）、品质（金融、法律）、公平（数学、物理）", C: "只集中在编程与传统工科制造，人文科学和社会科学将被彻底淘汰", D: "效率（历史、哲学）、品质（机械、土木）、公平（美术、音乐）" },
+          answer: "A",
+          explanation: "文章提醒父母拓宽视野，不要只盯着单一传统热门职业。AI时代的新机会常出现在文理交叉、科技+人文、制度设计等领域，对应效率（自然/信息科学）、品质（人文/生命科学）、公平（社会/管理科学）。"
+        },
+        {
+          id: "edu-011",
+          category: "AI时代",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第三部分 · AI替代不了父母的三件事",
+          question: "虽然AI能设计即时反馈、编有趣的故事、提供个性化习题，但演讲强调有三件事AI永远替代不了父母。这“三感”及它们带给孩子的作用分别是？",
+          options: { A: "紧迫感（催促刷题）、胜负感（超越同龄人）、服从感（严守规矩）", B: "优越感（家庭背景）、依赖感（代办决定）、保护感（避免一切挫折）", C: "保障感（探索的底气）、归属感（前行的动力）、榜样感（追寻的方向）", D: "权威感（绝对服从）、竞争感（保持焦虑）、松弛感（完全甩手不管）" },
+          answer: "C",
+          explanation: "AI时代的父母不是不用管孩子，而是角色从“教知识”转向三感：保障感（无论成败都有父母兜底，给底气）、归属感（父母爱的是孩子本身而非分数，给内在动力）、榜样感（父母活出的样子，给人生目标与方向）。"
+        },
+        {
+          id: "edu-012",
+          category: "AI时代",
+          sourceTitle: "AI时代下的父母教育观",
+          sourceAuthor: "朱宇（小狼）",
+          sourceUrl: "https://www.xueqiu.com/4494423946/403038561",
+          section: "第三部分 · 学科趋势与三大核心素养",
+          question: "有家长问：“AI都能写代码了，孩子还学编程有用吗？”结合演讲中DeepSeek的例子，以下哪项最准确概括了AI时代的学习重点与核心素养？",
+          options: { A: "编程与算法理论都不再重要，只需练习背诵AI提示词模板", B: "基础编程重要性下降、算法理论重要性上升；核心素养是信息判断力、底层原理探索力、独立创意创造力", C: "AI回答逻辑严密就不会出错，孩子只要学会照单全收AI给出的答案即可", D: "让孩子做只会踩油门刹车的“驾驶员”，不需要理解背后的“发动机原理”" },
+          answer: "B",
+          explanation: "文章以DeepSeek改进训练方法大幅降低成本为例，指出信息学、算法和AI理论将成为新一代的“物理化学”。孩子要成为懂“发动机原理”的人，具备对信息的敏锐判断力（识破AI幻觉）、底层原理探索力和独立创意创造力。"
+        }
+      ]
+    };
+
+    const PROGRESS_KEY = "family_edu_quiz_progress_v2";
+    const CUSTOM_BANK_KEY = "family_edu_quiz_custom_bank_v2";
+    const LETTERS = ["A", "B", "C", "D"];
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add("hidden"), 2400);
+    }
+
+    function readJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch { return fallback; }
+    }
+
+    function writeJSON(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+
+    function normalizeQuestion(raw, idx) {
+      if (!raw || typeof raw !== "object") return null;
+      const qText = String(raw.question || "").trim();
+      const opts = raw.options || {};
+      const ans = String(raw.answer || "").trim().toUpperCase();
+      if (!qText || !LETTERS.includes(ans)) return null;
+      for (const l of LETTERS) {
+        if (!String(opts[l] || "").trim()) return null;
+      }
+      return {
+        id: String(raw.id || `custom-${Date.now()}-${idx}`),
+        category: String(raw.category || "未分类").trim() || "未分类",
+        sourceTitle: String(raw.sourceTitle || "").trim(),
+        sourceAuthor: String(raw.sourceAuthor || "").trim(),
+        sourceUrl: String(raw.sourceUrl || "").trim(),
+        section: String(raw.section || "").trim(),
+        question: qText,
+        options: {
+          A: String(opts.A).trim(),
+          B: String(opts.B).trim(),
+          C: String(opts.C).trim(),
+          D: String(opts.D).trim()
+        },
+        answer: ans,
+        explanation: String(raw.explanation || "").trim()
+      };
+    }
+
+    function parseBankPayload(payload) {
+      const list = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.questions) ? payload.questions : null);
+      if (!list) return null;
+      const valid = list.map(normalizeQuestion).filter(Boolean);
+      return valid.length > 0 ? valid : null;
+    }
+
+    function mergeQuestions(base, extras) {
+      const map = new Map();
+      base.forEach((q) => map.set(q.id, q));
+      extras.forEach((q) => map.set(q.id, q));
+      return [...map.values()];
+    }
+
+    function isSafeUrl(url) {
+      return /^https?:\/\//i.test(url || "");
+    }
+
+    const savedProgress = readJSON(PROGRESS_KEY, {});
+    const state = {
+      title: FALLBACK_BANK.title,
+      subtitle: FALLBACK_BANK.subtitle,
+      updatedAt: "",
+      remoteQuestions: [...FALLBACK_BANK.questions],
+      customMode: readJSON(CUSTOM_BANK_KEY, { mode: "append", questions: [] }).mode || "append",
+      customQuestions: readJSON(CUSTOM_BANK_KEY, { mode: "append", questions: [] }).questions || [],
+      allQuestions: [],
+      category: savedProgress.category || "全部",
+      mode: savedProgress.mode === "exam" ? "exam" : "instant",
+      pool: [],
+      currentIndex: Number.isInteger(savedProgress.currentIndex) ? savedProgress.currentIndex : 0,
+      answers: savedProgress.answers && typeof savedProgress.answers === "object" ? savedProgress.answers : {},
+      submitted: false,
+      wrongOnly: false
+    };
+
+    function rebuildAllQuestions() {
+      if (state.customMode === "replace" && state.customQuestions.length > 0) {
+        state.allQuestions = [...state.customQuestions];
+      } else {
+        state.allQuestions = mergeQuestions(state.remoteQuestions, state.customQuestions);
+      }
+      const cats = getCategories();
+      if (!cats.includes(state.category)) state.category = "全部";
+      if (!state.wrongOnly) {
+        state.pool = getPool(state.category);
+      }
+      if (state.currentIndex >= state.pool.length) state.currentIndex = Math.max(0, state.pool.length - 1);
+    }
+
+    function getCategories() {
+      return ["全部", ...new Set(state.allQuestions.map((q) => q.category))];
+    }
+
+    function getPool(cat) {
+      return cat === "全部" ? [...state.allQuestions] : state.allQuestions.filter((q) => q.category === cat);
+    }
+
+    function saveProgress() {
+      writeJSON(PROGRESS_KEY, {
+        category: state.category,
+        mode: state.mode,
+        currentIndex: state.currentIndex,
+        answers: state.answers
+      });
+    }
+
+    function saveCustomBank() {
+      writeJSON(CUSTOM_BANK_KEY, { mode: state.customMode, questions: state.customQuestions });
+    }
+
+    function isRevealed(q) {
+      return state.submitted || (state.mode === "instant" && Boolean(state.answers[q.id]));
+    }
+
+    function render() {
+      saveProgress();
+      $("app-title").textContent = state.title;
+      $("app-subtitle").textContent = state.subtitle;
+      $("bank-count-label").textContent = state.allQuestions.length;
+      $("remote-count-label").textContent = state.remoteQuestions.length;
+      $("custom-count-label").textContent = state.customQuestions.length;
+
+      $("mode-instant").classList.toggle("active", state.mode === "instant");
+      $("mode-exam").classList.toggle("active", state.mode === "exam");
+
+      // Category tabs + datalist for add form
+      const categories = getCategories();
+      const tabs = $("category-tabs");
+      tabs.innerHTML = "";
+      categories.forEach((cat) => {
+        const count = getPool(cat).length;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tab-btn ${!state.wrongOnly && state.category === cat ? "active" : ""}`;
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          state.category = cat;
+          state.wrongOnly = false;
+          state.pool = getPool(cat);
+          state.currentIndex = 0;
+          state.submitted = false;
+          $("result-view").classList.add("hidden");
+          $("quiz-view").style.display = "flex";
+          render();
+        };
+        tabs.appendChild(btn);
+      });
+      if (state.wrongOnly) {
+        const tag = document.createElement("span");
+        tag.className = "badge badge-warning";
+        tag.textContent = `错题重做 (${state.pool.length})`;
+        tabs.appendChild(tag);
+      }
+
+      const dl = $("cat-list");
+      dl.innerHTML = "";
+      categories.filter((c) => c !== "全部").forEach((c) => {
+        const o = document.createElement("option");
+        o.value = c;
+        dl.appendChild(o);
+      });
+
+      // Progress
+      const total = state.pool.length;
+      const answered = state.pool.filter((q) => state.answers[q.id]).length;
+      const correct = state.pool.filter((q) => state.answers[q.id] === q.answer).length;
+      $("progress-text").textContent = total ? `第 ${state.currentIndex + 1} / ${total} 题` : "暂无题目";
+      $("score-live").textContent = (state.mode === "instant" || state.submitted)
+        ? `已答 ${answered} / ${total} · 答对 ${correct}`
+        : `已答 ${answered} / ${total}`;
+      $("progress-fill").style.width = `${total ? Math.round((answered / total) * 100) : 0}%`;
+
+      // Current question
+      const q = state.pool[state.currentIndex];
+      if (!q) return;
+      const chosen = state.answers[q.id];
+      const revealed = isRevealed(q);
+
+      $("q-cat").textContent = q.category;
+      $("q-sec").textContent = q.section || q.sourceTitle || "";
+      $("q-title").textContent = `${state.currentIndex + 1}. ${q.question}`;
+
+      const status = $("q-status");
+      if (revealed && chosen) {
+        const ok = chosen === q.answer;
+        status.className = `badge ${ok ? "badge-success" : "badge-error"}`;
+        status.textContent = ok ? "回答正确" : "回答有误";
+      } else if (revealed && !chosen) {
+        status.className = "badge badge-warning";
+        status.textContent = "未作答";
+      } else {
+        status.className = "badge hidden";
+      }
+
+      const optsBox = $("options-box");
+      optsBox.innerHTML = "";
+      LETTERS.forEach((letter) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "opt-btn";
+        if (revealed) {
+          btn.disabled = true;
+          if (letter === q.answer) btn.classList.add("correct");
+          else if (letter === chosen) btn.classList.add("wrong");
+        } else if (letter === chosen) {
+          btn.classList.add("selected");
+        }
+
+        const lSpan = document.createElement("span");
+        lSpan.className = "opt-letter";
+        lSpan.textContent = letter;
+        const tSpan = document.createElement("span");
+        tSpan.className = "opt-text";
+        tSpan.textContent = q.options[letter];
+        btn.appendChild(lSpan);
+        btn.appendChild(tSpan);
+
+        if (revealed && (letter === q.answer || letter === chosen)) {
+          const tag = document.createElement("span");
+          tag.className = "opt-tag";
+          tag.textContent = letter === q.answer ? "正确答案" : "你的选择";
+          btn.appendChild(tag);
+        }
+
+        btn.onclick = () => {
+          if (isRevealed(q)) return;
+          state.answers[q.id] = letter;
+          render();
+        };
+        optsBox.appendChild(btn);
+      });
+
+      const expBox = $("exp-box");
+      if (revealed) {
+        const ok = chosen === q.answer;
+        expBox.className = `exp-box ${ok ? "correct" : "wrong"}`;
+        $("exp-badge").className = `badge ${ok ? "badge-success" : "badge-error"}`;
+        $("exp-badge").textContent = ok ? "答对了" : chosen ? "再想想" : "解析";
+        $("exp-answer").textContent = `正确答案：${q.answer}`;
+        $("exp-text").textContent = q.explanation || "暂无解析。";
+
+        const srcEl = $("exp-src");
+        srcEl.innerHTML = "";
+        if (q.sourceTitle || q.section) {
+          srcEl.appendChild(document.createTextNode("出处："));
+          if (q.sourceTitle && isSafeUrl(q.sourceUrl)) {
+            const a = document.createElement("a");
+            a.href = q.sourceUrl;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.textContent = `《${q.sourceTitle}》`;
+            srcEl.appendChild(a);
+          } else if (q.sourceTitle) {
+            srcEl.appendChild(document.createTextNode(`《${q.sourceTitle}》`));
+          }
+          if (q.section) {
+            srcEl.appendChild(document.createTextNode(`${q.sourceTitle ? " · " : ""}${q.section}`));
+          }
+        }
+      } else {
+        expBox.className = "exp-box hidden";
+      }
+
+      $("prev-btn").disabled = state.currentIndex === 0;
+      const isLast = state.currentIndex === total - 1;
+      const allAnswered = total > 0 && state.pool.every((item) => Boolean(state.answers[item.id]));
+      $("next-btn").classList.toggle("hidden", isLast);
+      if (isLast || state.submitted || (state.mode === "exam" && allAnswered)) {
+        $("submit-btn").classList.remove("hidden");
+        $("submit-btn").textContent = state.submitted ? "查看成绩报告" : (state.mode === "exam" ? "交卷查看结果" : "查看答题报告");
+      } else {
+        $("submit-btn").classList.add("hidden");
+      }
+
+      // Nav grid
+      const nav = $("nav-grid");
+      nav.innerHTML = "";
+      state.pool.forEach((item, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = idx + 1;
+        b.className = "nav-btn";
+        if (idx === state.currentIndex) b.classList.add("current");
+        const c = state.answers[item.id];
+        if (isRevealed(item) && c) b.classList.add(c === item.answer ? "correct" : "wrong");
+        else if (c) b.classList.add("answered");
+        b.onclick = () => { state.currentIndex = idx; render(); };
+        nav.appendChild(b);
+      });
+    }
+
+    function showResults() {
+      state.submitted = true;
+      $("quiz-view").style.display = "none";
+      $("result-view").classList.remove("hidden");
+
+      const total = state.pool.length;
+      const correct = state.pool.filter((q) => state.answers[q.id] === q.answer).length;
+      const rate = total ? Math.round((correct / total) * 100) : 0;
+      const wrongQs = state.pool.filter((q) => state.answers[q.id] !== q.answer);
+
+      $("result-score").textContent = `${correct} / ${total}`;
+      $("result-rate").textContent = `正确率 ${rate}% · ${wrongQs.length ? `待巩固 ${wrongQs.length} 题` : "全部答对！"}`;
+      $("result-comment").textContent =
+        rate === 100 ? "非常扎实！本组题目已全部掌握。" :
+        rate >= 75 ? "掌握得很好！可以重点回看错题解析。" :
+        rate >= 50 ? "基础不错！结合解析再巩固一遍效果更好。" :
+        "刚好热个身！建议看完解析后点“只重做错题”。";
+
+      const breakdown = $("result-breakdown");
+      breakdown.innerHTML = "";
+      [...new Set(state.pool.map((q) => q.category))].forEach((cat) => {
+        const items = state.pool.filter((q) => q.category === cat);
+        const ok = items.filter((q) => state.answers[q.id] === q.answer).length;
+        const pct = Math.round((ok / items.length) * 100);
+        const color = pct >= 75 ? "var(--success)" : pct >= 50 ? "var(--warning)" : "var(--error)";
+        const div = document.createElement("div");
+        div.className = "b-card";
+        const top = document.createElement("div");
+        top.className = "b-top";
+        top.innerHTML = `<span></span><span>${ok}/${items.length} (${pct}%)</span>`;
+        top.firstChild.textContent = cat;
+        const bar = document.createElement("div");
+        bar.className = "b-bar";
+        bar.innerHTML = `<div class="b-fill" style="width:${pct}%;background:${color}"></div>`;
+        div.appendChild(top);
+        div.appendChild(bar);
+        breakdown.appendChild(div);
+      });
+
+      const retryWrong = $("retry-wrong-btn");
+      retryWrong.classList.toggle("hidden", wrongQs.length === 0);
+      retryWrong.textContent = `只重做错题 (${wrongQs.length})`;
+
+      const list = $("review-list");
+      list.innerHTML = "";
+      state.pool.forEach((q, idx) => {
+        const c = state.answers[q.id];
+        const ok = c === q.answer;
+        const item = document.createElement("div");
+        item.className = `review-item ${ok ? "" : "wrong"}`;
+
+        const head = document.createElement("div");
+        head.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;";
+        const meta = document.createElement("span");
+        meta.style.color = "var(--muted)";
+        meta.textContent = `第 ${idx + 1} 题 · ${q.category}${q.section ? ` · ${q.section}` : ""}`;
+        const badge = document.createElement("span");
+        badge.className = `badge ${ok ? "badge-success" : "badge-error"}`;
+        badge.textContent = ok ? "答对" : c ? `选 ${c} / 正解 ${q.answer}` : `未答 / 正解 ${q.answer}`;
+        head.appendChild(meta);
+        head.appendChild(badge);
+
+        const qt = document.createElement("p");
+        qt.style.cssText = "font-weight:600;font-size:14px;";
+        qt.textContent = q.question;
+
+        const ex = document.createElement("p");
+        ex.style.color = "var(--muted)";
+        const strong = document.createElement("strong");
+        strong.textContent = "解析：";
+        ex.appendChild(strong);
+        ex.appendChild(document.createTextNode(q.explanation || "暂无解析。"));
+
+        item.appendChild(head);
+        item.appendChild(qt);
+        item.appendChild(ex);
+        list.appendChild(item);
+      });
+    }
+
+    async function loadRemoteBank(showNotice = false) {
+      try {
+        const res = await fetch(`./questions.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const parsed = parseBankPayload(data);
+        if (!parsed) throw new Error("题库格式无效");
+        state.remoteQuestions = parsed;
+        if (data.title) state.title = data.title;
+        if (data.subtitle) state.subtitle = data.subtitle;
+        if (data.updatedAt) state.updatedAt = data.updatedAt;
+        $("bank-status").textContent = `共 ${state.remoteQuestions.length} 题${state.customQuestions.length ? ` + 本地 ${state.customQuestions.length}` : ""}${state.updatedAt ? ` · 更新 ${state.updatedAt}` : ""}`;
+        if (showNotice) showToast("已同步线上最新题库");
+      } catch {
+        $("bank-status").textContent = `本地内置题库 · 共 ${state.remoteQuestions.length} 题`;
+        if (showNotice) showToast("当前为本地模式，未能拉取线上 questions.json");
+      }
+      rebuildAllQuestions();
+      render();
+    }
+
+    function buildExportObject() {
+      return {
+        version: "1.0",
+        updatedAt: new Date().toISOString().slice(0, 10),
+        title: state.title,
+        subtitle: state.subtitle,
+        questions: state.allQuestions
+      };
+    }
+
+    function importQuestionsText(text, mode) {
+      let data;
+      try { data = JSON.parse(text); } catch { showToast("JSON 格式有误，请检查引号和逗号"); return; }
+      const parsed = parseBankPayload(data);
+      if (!parsed) { showToast("未找到有效题目（需包含题干、A/B/C/D 和 answer）"); return; }
+      if (mode === "replace") {
+        state.customMode = "replace";
+        state.customQuestions = parsed;
+      } else {
+        state.customMode = "append";
+        state.customQuestions = mergeQuestions(state.customQuestions, parsed);
+      }
+      saveCustomBank();
+      rebuildAllQuestions();
+      render();
+      showToast(`${mode === "replace" ? "已覆盖" : "已追加"} ${parsed.length} 道题`);
+    }
+
+    // Main events
+    $("mode-instant").onclick = () => { state.mode = "instant"; render(); };
+    $("mode-exam").onclick = () => {
+      state.mode = "exam";
+      state.submitted = false;
+      $("result-view").classList.add("hidden");
+      $("quiz-view").style.display = "flex";
+      render();
+    };
+    $("prev-btn").onclick = () => { if (state.currentIndex > 0) { state.currentIndex--; render(); } };
+    $("next-btn").onclick = () => { if (state.currentIndex < state.pool.length - 1) { state.currentIndex++; render(); } };
+    $("submit-btn").onclick = showResults;
+    $("review-all-btn").onclick = () => {
+      $("result-view").classList.add("hidden");
+      $("quiz-view").style.display = "flex";
+      state.currentIndex = 0;
+      render();
+    };
+    $("retry-wrong-btn").onclick = () => {
+      const wrongQs = state.pool.filter((q) => state.answers[q.id] !== q.answer);
+      wrongQs.forEach((q) => delete state.answers[q.id]);
+      state.pool = wrongQs;
+      state.wrongOnly = true;
+      state.submitted = false;
+      state.currentIndex = 0;
+      $("result-view").classList.add("hidden");
+      $("quiz-view").style.display = "flex";
+      render();
+    };
+    $("restart-btn").onclick = () => {
+      state.wrongOnly = false;
+      state.pool = getPool(state.category);
+      state.pool.forEach((q) => delete state.answers[q.id]);
+      state.submitted = false;
+      state.currentIndex = 0;
+      $("result-view").classList.add("hidden");
+      $("quiz-view").style.display = "flex";
+      render();
+    };
+
+    // Modal events
+    const openModal = () => $("manage-modal").classList.remove("hidden");
+    const closeModal = () => $("manage-modal").classList.add("hidden");
+    $("manage-btn").onclick = openModal;
+    $("close-modal-btn").onclick = closeModal;
+    $("manage-modal").onclick = (e) => { if (e.target === $("manage-modal")) closeModal(); };
+
+    document.querySelectorAll("[data-mtab]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-mtab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const isAdd = btn.dataset.mtab === "add";
+        $("add-form").classList.toggle("hidden", !isAdd);
+        $("import-pane").classList.toggle("hidden", isAdd);
+      };
+    });
+
+    $("add-form").onsubmit = (e) => {
+      e.preventDefault();
+      const newQ = normalizeQuestion({
+        id: `local-${Date.now()}`,
+        category: $("f-category").value,
+        sourceTitle: $("f-source").value,
+        section: $("f-section").value,
+        question: $("f-question").value,
+        options: {
+          A: $("f-opt-a").value,
+          B: $("f-opt-b").value,
+          C: $("f-opt-c").value,
+          D: $("f-opt-d").value
+        },
+        answer: $("f-answer").value,
+        explanation: $("f-exp").value
+      }, 0);
+      if (!newQ) { showToast("请填写完整题目和四个选项"); return; }
+      state.customQuestions = [...state.customQuestions, newQ];
+      saveCustomBank();
+      rebuildAllQuestions();
+      state.category = "全部";
+      state.wrongOnly = false;
+      state.pool = getPool("全部");
+      state.currentIndex = state.pool.length - 1;
+      e.target.reset();
+      render();
+      closeModal();
+      showToast("已新增 1 道题，已跳转到新题");
+    };
+
+    $("import-append-btn").onclick = () => importQuestionsText($("import-json").value, "append");
+    $("import-replace-btn").onclick = () => importQuestionsText($("import-json").value, "replace");
+    $("import-file").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { $("import-json").value = String(reader.result || ""); showToast("已读取文件，点击追加或覆盖即可导入"); };
+      reader.readAsText(file, "utf-8");
+      e.target.value = "";
+    };
+    $("sync-remote-btn").onclick = () => loadRemoteBank(true);
+    $("copy-json-btn").onclick = async () => {
+      const jsonStr = JSON.stringify(buildExportObject(), null, 2);
+      try {
+        await navigator.clipboard.writeText(jsonStr);
+        showToast("已复制完整 questions.json");
+      } catch {
+        $("import-json").value = jsonStr;
+        $("import-json").select();
+        showToast("已填入文本框，可长按全选复制");
+      }
+    };
+    $("download-json-btn").onclick = () => {
+      const blob = new Blob([JSON.stringify(buildExportObject(), null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "questions.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("正在下载 questions.json");
+    };
+    $("reset-bank-btn").onclick = () => {
+      state.customMode = "append";
+      state.customQuestions = [];
+      saveCustomBank();
+      rebuildAllQuestions();
+      render();
+      showToast("已恢复为线上默认题库");
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (!$("manage-modal").classList.contains("hidden")) return;
+      if ($("quiz-view").style.display === "none") return;
+      const tag = (e.target && e.target.tagName) || "";
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+      const k = e.key.toUpperCase();
+      const q = state.pool[state.currentIndex];
+      if (!q) return;
+      if (LETTERS.includes(k) && !isRevealed(q)) { state.answers[q.id] = k; render(); }
+      else if (["1", "2", "3", "4"].includes(e.key) && !isRevealed(q)) { state.answers[q.id] = LETTERS[Number(e.key) - 1]; render(); }
+      else if (e.key === "ArrowLeft" && state.currentIndex > 0) { state.currentIndex--; render(); }
+      else if ((e.key === "ArrowRight" || e.key === "Enter") && state.currentIndex < state.pool.length - 1) { state.currentIndex++; render(); }
+    });
+
+    // Register Service Worker on http(s)
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    // Init
+    rebuildAllQuestions();
+    render();
+    loadRemoteBank(false);
+  </script>
+</body>
+</html>
