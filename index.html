@@ -152,6 +152,53 @@
       border-radius: 10px;
       cursor: pointer;
     }
+    .fav-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .fav-btn.active {
+      background: var(--warning-soft);
+      border-color: var(--warning);
+      color: var(--warning);
+    }
+    .tab-btn.tab-wrong.active {
+      background: var(--error);
+      border-color: var(--error);
+      color: #fff;
+    }
+    .tab-btn.tab-fav.active {
+      background: var(--warning);
+      border-color: var(--warning);
+      color: #fff;
+    }
+    .wrong-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .empty-card {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
 
     .tabs {
       display: flex;
@@ -484,13 +531,29 @@
     </header>
 
     <main id="quiz-view" style="display:flex;flex-direction:column;gap:16px;">
-      <section class="card">
+      <div id="wrong-bar" class="wrong-bar hidden">
+        <span>错题集：答错自动收录，重练答对自动移出</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="remove-wrong-btn" class="icon-btn" type="button">移出本题</button>
+          <button id="clear-wrong-btn" class="icon-btn" style="color:var(--error);" type="button">清空错题集</button>
+        </div>
+      </div>
+
+      <section id="empty-card" class="card empty-card hidden">
+        <p id="empty-text" style="margin:0 0 12px;"></p>
+        <button id="empty-back-btn" class="btn btn-primary" type="button">返回全部题目</button>
+      </section>
+
+      <section id="question-card" class="card">
         <div class="q-meta">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span id="q-cat" class="badge"></span>
             <span id="q-sec" class="badge-muted"></span>
           </div>
-          <span id="q-status" class="badge hidden"></span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="q-status" class="badge hidden"></span>
+            <button id="fav-toggle-btn" class="fav-btn" type="button" aria-pressed="false">☆ 收藏</button>
+          </div>
         </div>
 
         <h2 id="q-title" class="q-title"></h2>
@@ -515,7 +578,7 @@
         </div>
       </section>
 
-      <section class="card" style="padding:16px 20px;">
+      <section id="nav-card" class="card" style="padding:16px 20px;">
         <div class="nav-header">
           <strong style="color:var(--text);">题号导航</strong>
           <div class="legend">
@@ -879,6 +942,9 @@
 
     const PROGRESS_KEY = "family_edu_quiz_progress_v2";
     const CUSTOM_BANK_KEY = "family_edu_quiz_custom_bank_v2";
+    const META_KEY = "family_edu_quiz_meta_v1";
+    const SPECIAL_WRONG = "__wrong__";
+    const SPECIAL_FAV = "__fav__";
     const LETTERS = ["A", "B", "C", "D"];
 
     const $ = (id) => document.getElementById(id);
@@ -949,6 +1015,7 @@
     }
 
     const savedProgress = readJSON(PROGRESS_KEY, {});
+    const savedMeta = readJSON(META_KEY, {});
     const state = {
       title: FALLBACK_BANK.title,
       subtitle: FALLBACK_BANK.subtitle,
@@ -962,9 +1029,58 @@
       pool: [],
       currentIndex: Number.isInteger(savedProgress.currentIndex) ? savedProgress.currentIndex : 0,
       answers: savedProgress.answers && typeof savedProgress.answers === "object" ? savedProgress.answers : {},
+      wrongAnswers: {},
+      favorites: Array.isArray(savedMeta.favorites) ? savedMeta.favorites : [],
+      wrongIds: Array.isArray(savedMeta.wrongIds) ? savedMeta.wrongIds : [],
       submitted: false,
       wrongOnly: false
     };
+
+    function saveMeta() {
+      writeJSON(META_KEY, {
+        favorites: state.favorites,
+        wrongIds: state.wrongIds
+      });
+    }
+
+    function isFavorite(id) {
+      return state.favorites.includes(id);
+    }
+
+    function toggleFavorite(id) {
+      if (isFavorite(id)) {
+        state.favorites = state.favorites.filter((x) => x !== id);
+        showToast("已取消收藏");
+      } else {
+        state.favorites = [...state.favorites, id];
+        showToast("已添加到收藏");
+      }
+      saveMeta();
+      if (state.category === SPECIAL_FAV && !isFavorite(id)) {
+        state.pool = getPool(SPECIAL_FAV);
+        if (state.currentIndex >= state.pool.length) state.currentIndex = Math.max(0, state.pool.length - 1);
+      }
+    }
+
+    function addWrongId(id, silent = false) {
+      if (!state.wrongIds.includes(id)) {
+        state.wrongIds = [...state.wrongIds, id];
+        saveMeta();
+        if (!silent) showToast("已自动收录到错题集");
+      }
+    }
+
+    function removeWrongId(id, silent = false) {
+      if (state.wrongIds.includes(id)) {
+        state.wrongIds = state.wrongIds.filter((x) => x !== id);
+        saveMeta();
+        if (!silent) showToast("已移出错题集");
+      }
+    }
+
+    function getActiveAnswers() {
+      return state.category === SPECIAL_WRONG ? state.wrongAnswers : state.answers;
+    }
 
     function rebuildAllQuestions() {
       if (state.customMode === "replace" && state.customQuestions.length > 0) {
@@ -973,7 +1089,9 @@
         state.allQuestions = mergeQuestions(state.remoteQuestions, state.customQuestions);
       }
       const cats = getCategories();
-      if (!cats.includes(state.category)) state.category = "全部";
+      if (state.category !== SPECIAL_WRONG && state.category !== SPECIAL_FAV && !cats.includes(state.category)) {
+        state.category = "全部";
+      }
       if (!state.wrongOnly) {
         state.pool = getPool(state.category);
       }
@@ -985,6 +1103,8 @@
     }
 
     function getPool(cat) {
+      if (cat === SPECIAL_WRONG) return state.allQuestions.filter((q) => state.wrongIds.includes(q.id));
+      if (cat === SPECIAL_FAV) return state.allQuestions.filter((q) => state.favorites.includes(q.id));
       return cat === "全部" ? [...state.allQuestions] : state.allQuestions.filter((q) => q.category === cat);
     }
 
@@ -1002,7 +1122,8 @@
     }
 
     function isRevealed(q) {
-      return state.submitted || (state.mode === "instant" && Boolean(state.answers[q.id]));
+      const ans = getActiveAnswers();
+      return state.submitted || (state.mode === "instant" && Boolean(ans[q.id]));
     }
 
     function render() {
@@ -1016,28 +1137,48 @@
       $("mode-instant").classList.toggle("active", state.mode === "instant");
       $("mode-exam").classList.toggle("active", state.mode === "exam");
 
-      // Category tabs + datalist for add form
+      // Category tabs + special tabs (错题集 / 我的收藏) + datalist
       const categories = getCategories();
       const tabs = $("category-tabs");
       tabs.innerHTML = "";
+      const selectCategory = (cat) => {
+        state.category = cat;
+        state.wrongOnly = false;
+        if (cat === SPECIAL_WRONG) state.wrongAnswers = {};
+        state.pool = getPool(cat);
+        state.currentIndex = 0;
+        state.submitted = false;
+        $("result-view").classList.add("hidden");
+        $("quiz-view").style.display = "flex";
+        render();
+      };
+
       categories.forEach((cat) => {
         const count = getPool(cat).length;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `tab-btn ${!state.wrongOnly && state.category === cat ? "active" : ""}`;
         btn.textContent = `${cat} (${count})`;
-        btn.onclick = () => {
-          state.category = cat;
-          state.wrongOnly = false;
-          state.pool = getPool(cat);
-          state.currentIndex = 0;
-          state.submitted = false;
-          $("result-view").classList.add("hidden");
-          $("quiz-view").style.display = "flex";
-          render();
-        };
+        btn.onclick = () => selectCategory(cat);
         tabs.appendChild(btn);
       });
+
+      const wrongCount = state.allQuestions.filter((q) => state.wrongIds.includes(q.id)).length;
+      const wrongTab = document.createElement("button");
+      wrongTab.type = "button";
+      wrongTab.className = `tab-btn tab-wrong ${!state.wrongOnly && state.category === SPECIAL_WRONG ? "active" : ""}`;
+      wrongTab.textContent = `错题集 (${wrongCount})`;
+      wrongTab.onclick = () => selectCategory(SPECIAL_WRONG);
+      tabs.appendChild(wrongTab);
+
+      const favCount = state.allQuestions.filter((q) => state.favorites.includes(q.id)).length;
+      const favTab = document.createElement("button");
+      favTab.type = "button";
+      favTab.className = `tab-btn tab-fav ${!state.wrongOnly && state.category === SPECIAL_FAV ? "active" : ""}`;
+      favTab.textContent = `我的收藏 (${favCount})`;
+      favTab.onclick = () => selectCategory(SPECIAL_FAV);
+      tabs.appendChild(favTab);
+
       if (state.wrongOnly) {
         const tag = document.createElement("span");
         tag.className = "badge badge-warning";
@@ -1054,24 +1195,48 @@
       });
 
       // Progress
+      const activeAnswers = getActiveAnswers();
       const total = state.pool.length;
-      const answered = state.pool.filter((q) => state.answers[q.id]).length;
-      const correct = state.pool.filter((q) => state.answers[q.id] === q.answer).length;
+      const answered = state.pool.filter((q) => activeAnswers[q.id]).length;
+      const correct = state.pool.filter((q) => activeAnswers[q.id] === q.answer).length;
       $("progress-text").textContent = total ? `第 ${state.currentIndex + 1} / ${total} 题` : "暂无题目";
       $("score-live").textContent = (state.mode === "instant" || state.submitted)
         ? `已答 ${answered} / ${total} · 答对 ${correct}`
         : `已答 ${answered} / ${total}`;
       $("progress-fill").style.width = `${total ? Math.round((answered / total) * 100) : 0}%`;
 
+      // Empty state handling for 错题集 / 我的收藏
+      const isEmpty = total === 0;
+      $("wrong-bar").classList.toggle("hidden", state.category !== SPECIAL_WRONG || isEmpty);
+      $("empty-card").classList.toggle("hidden", !isEmpty);
+      $("question-card").classList.toggle("hidden", isEmpty);
+      $("nav-card").classList.toggle("hidden", isEmpty);
+      if (isEmpty) {
+        $("empty-text").textContent = state.category === SPECIAL_WRONG
+          ? "错题集目前是空的。平时答错的题目会自动收录到这里。"
+          : "还没有收藏任何题目。做题时点击右上角「☆ 收藏」即可加入。";
+        return;
+      }
+
       // Current question
       const q = state.pool[state.currentIndex];
       if (!q) return;
-      const chosen = state.answers[q.id];
+      const chosen = activeAnswers[q.id];
       const revealed = isRevealed(q);
 
       $("q-cat").textContent = q.category;
       $("q-sec").textContent = q.section || q.sourceTitle || "";
       $("q-title").textContent = `${state.currentIndex + 1}. ${q.question}`;
+
+      const favBtn = $("fav-toggle-btn");
+      const faved = isFavorite(q.id);
+      favBtn.classList.toggle("active", faved);
+      favBtn.setAttribute("aria-pressed", String(faved));
+      favBtn.textContent = faved ? "★ 已收藏" : "☆ 收藏";
+      favBtn.onclick = () => {
+        toggleFavorite(q.id);
+        render();
+      };
 
       const status = $("q-status");
       if (revealed && chosen) {
@@ -1116,9 +1281,7 @@
         }
 
         btn.onclick = () => {
-          if (isRevealed(q)) return;
-          state.answers[q.id] = letter;
-          render();
+          answerQuestion(q, letter);
         };
         optsBox.appendChild(btn);
       });
@@ -1156,7 +1319,7 @@
 
       $("prev-btn").disabled = state.currentIndex === 0;
       const isLast = state.currentIndex === total - 1;
-      const allAnswered = total > 0 && state.pool.every((item) => Boolean(state.answers[item.id]));
+      const allAnswered = total > 0 && state.pool.every((item) => Boolean(activeAnswers[item.id]));
       $("next-btn").classList.toggle("hidden", isLast);
       if (isLast || state.submitted || (state.mode === "exam" && allAnswered)) {
         $("submit-btn").classList.remove("hidden");
@@ -1174,7 +1337,7 @@
         b.textContent = idx + 1;
         b.className = "nav-btn";
         if (idx === state.currentIndex) b.classList.add("current");
-        const c = state.answers[item.id];
+        const c = activeAnswers[item.id];
         if (isRevealed(item) && c) b.classList.add(c === item.answer ? "correct" : "wrong");
         else if (c) b.classList.add("answered");
         b.onclick = () => { state.currentIndex = idx; render(); };
@@ -1187,10 +1350,18 @@
       $("quiz-view").style.display = "none";
       $("result-view").classList.remove("hidden");
 
+      const activeAnswers = getActiveAnswers();
       const total = state.pool.length;
-      const correct = state.pool.filter((q) => state.answers[q.id] === q.answer).length;
+      const correct = state.pool.filter((q) => activeAnswers[q.id] === q.answer).length;
       const rate = total ? Math.round((correct / total) * 100) : 0;
-      const wrongQs = state.pool.filter((q) => state.answers[q.id] !== q.answer);
+      const wrongQs = state.pool.filter((q) => activeAnswers[q.id] !== q.answer);
+
+      // Sync wrongIds in exam mode
+      state.pool.forEach((q) => {
+        const chosen = activeAnswers[q.id];
+        if (chosen && chosen !== q.answer) addWrongId(q.id, true);
+        if (state.category === SPECIAL_WRONG && chosen === q.answer) removeWrongId(q.id, true);
+      });
 
       $("result-score").textContent = `${correct} / ${total}`;
       $("result-rate").textContent = `正确率 ${rate}% · ${wrongQs.length ? `待巩固 ${wrongQs.length} 题` : "全部答对！"}`;
@@ -1204,7 +1375,7 @@
       breakdown.innerHTML = "";
       [...new Set(state.pool.map((q) => q.category))].forEach((cat) => {
         const items = state.pool.filter((q) => q.category === cat);
-        const ok = items.filter((q) => state.answers[q.id] === q.answer).length;
+        const ok = items.filter((q) => activeAnswers[q.id] === q.answer).length;
         const pct = Math.round((ok / items.length) * 100);
         const color = pct >= 75 ? "var(--success)" : pct >= 50 ? "var(--warning)" : "var(--error)";
         const div = document.createElement("div");
@@ -1228,21 +1399,34 @@
       const list = $("review-list");
       list.innerHTML = "";
       state.pool.forEach((q, idx) => {
-        const c = state.answers[q.id];
+        const c = activeAnswers[q.id];
         const ok = c === q.answer;
         const item = document.createElement("div");
         item.className = `review-item ${ok ? "" : "wrong"}`;
 
         const head = document.createElement("div");
-        head.style.cssText = "display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;";
+        head.style.cssText = "display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;";
         const meta = document.createElement("span");
         meta.style.color = "var(--muted)";
         meta.textContent = `第 ${idx + 1} 题 · ${q.category}${q.section ? ` · ${q.section}` : ""}`;
+        const rightWrap = document.createElement("div");
+        rightWrap.style.cssText = "display:flex;align-items:center;gap:6px;";
+        const favBtn = document.createElement("button");
+        favBtn.type = "button";
+        const updateFavBtn = () => {
+          const f = isFavorite(q.id);
+          favBtn.className = `fav-btn ${f ? "active" : ""}`;
+          favBtn.textContent = f ? "★ 已收藏" : "☆ 收藏";
+        };
+        updateFavBtn();
+        favBtn.onclick = () => { toggleFavorite(q.id); updateFavBtn(); };
         const badge = document.createElement("span");
         badge.className = `badge ${ok ? "badge-success" : "badge-error"}`;
         badge.textContent = ok ? "答对" : c ? `选 ${c} / 正解 ${q.answer}` : `未答 / 正解 ${q.answer}`;
+        rightWrap.appendChild(favBtn);
+        rightWrap.appendChild(badge);
         head.appendChild(meta);
-        head.appendChild(badge);
+        head.appendChild(rightWrap);
 
         const qt = document.createElement("p");
         qt.style.cssText = "font-weight:600;font-size:14px;";
@@ -1330,8 +1514,9 @@
       render();
     };
     $("retry-wrong-btn").onclick = () => {
-      const wrongQs = state.pool.filter((q) => state.answers[q.id] !== q.answer);
-      wrongQs.forEach((q) => delete state.answers[q.id]);
+      const activeAnswers = getActiveAnswers();
+      const wrongQs = state.pool.filter((q) => activeAnswers[q.id] !== q.answer);
+      wrongQs.forEach((q) => delete activeAnswers[q.id]);
       state.pool = wrongQs;
       state.wrongOnly = true;
       state.submitted = false;
@@ -1342,12 +1527,38 @@
     };
     $("restart-btn").onclick = () => {
       state.wrongOnly = false;
+      const activeAnswers = getActiveAnswers();
       state.pool = getPool(state.category);
-      state.pool.forEach((q) => delete state.answers[q.id]);
+      state.pool.forEach((q) => delete activeAnswers[q.id]);
       state.submitted = false;
       state.currentIndex = 0;
       $("result-view").classList.add("hidden");
       $("quiz-view").style.display = "flex";
+      render();
+    };
+    $("empty-back-btn").onclick = () => {
+      state.category = "全部";
+      state.wrongOnly = false;
+      state.pool = getPool("全部");
+      state.currentIndex = 0;
+      state.submitted = false;
+      render();
+    };
+    $("remove-wrong-btn").onclick = () => {
+      const q = state.pool[state.currentIndex];
+      if (!q) return;
+      removeWrongId(q.id, false);
+      state.pool = getPool(SPECIAL_WRONG);
+      if (state.currentIndex >= state.pool.length) state.currentIndex = Math.max(0, state.pool.length - 1);
+      render();
+    };
+    $("clear-wrong-btn").onclick = () => {
+      state.wrongIds = [];
+      state.wrongAnswers = {};
+      saveMeta();
+      state.pool = [];
+      state.currentIndex = 0;
+      showToast("已清空错题集");
       render();
     };
 
@@ -1440,6 +1651,21 @@
       showToast("已恢复为线上默认题库");
     };
 
+    function answerQuestion(q, letter) {
+      if (!q || isRevealed(q)) return;
+      const activeAnswers = getActiveAnswers();
+      activeAnswers[q.id] = letter;
+      if (state.mode === "instant") {
+        if (letter !== q.answer) {
+          addWrongId(q.id, false);
+        } else if (state.category === SPECIAL_WRONG) {
+          removeWrongId(q.id, true);
+          showToast("答对了！已移出错题集");
+        }
+      }
+      render();
+    }
+
     document.addEventListener("keydown", (e) => {
       if (!$("manage-modal").classList.contains("hidden")) return;
       if ($("quiz-view").style.display === "none") return;
@@ -1448,8 +1674,8 @@
       const k = e.key.toUpperCase();
       const q = state.pool[state.currentIndex];
       if (!q) return;
-      if (LETTERS.includes(k) && !isRevealed(q)) { state.answers[q.id] = k; render(); }
-      else if (["1", "2", "3", "4"].includes(e.key) && !isRevealed(q)) { state.answers[q.id] = LETTERS[Number(e.key) - 1]; render(); }
+      if (LETTERS.includes(k)) { answerQuestion(q, k); }
+      else if (["1", "2", "3", "4"].includes(e.key)) { answerQuestion(q, LETTERS[Number(e.key) - 1]); }
       else if (e.key === "ArrowLeft" && state.currentIndex > 0) { state.currentIndex--; render(); }
       else if ((e.key === "ArrowRight" || e.key === "Enter") && state.currentIndex < state.pool.length - 1) { state.currentIndex++; render(); }
     });
