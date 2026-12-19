@@ -734,8 +734,11 @@
       </section>
 
       <section id="nav-card" class="card" style="padding:16px 20px;">
-        <div class="nav-header">
-          <strong style="color:var(--text);">题号导航</strong>
+        <div class="nav-header" style="flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <strong style="color:var(--text);">题号导航</strong>
+            <button id="open-sync-btn" class="icon-btn" type="button" style="padding:3px 9px;font-size:12px;">🔄 跨设备同步</button>
+          </div>
           <div class="legend">
             <span><i class="dot" style="background:var(--success)"></i>答对</span>
             <span><i class="dot" style="background:var(--error)"></i>答错</span>
@@ -797,6 +800,7 @@
       <div class="m-tabs">
         <button class="tab-btn active" data-mtab="add" type="button">新增一题</button>
         <button class="tab-btn" data-mtab="import" type="button">导入 / 导出</button>
+        <button class="tab-btn" data-mtab="sync" type="button">跨设备同步</button>
       </div>
 
       <!-- 新增单题 -->
@@ -884,6 +888,32 @@
         </div>
         <p style="font-size:12px;color:var(--muted);margin-bottom:0;">
           想同步到所有人：把导出的 <code>questions.json</code> 替换到 GitHub / 托管平台即可，iPhone 下次联网刷新自动拿到新题。
+        </p>
+      </div>
+
+      <!-- 跨设备进度同步 -->
+      <div id="sync-pane" class="hidden">
+        <p style="font-size:13px;color:var(--muted);margin-top:0;">
+          纯静态网页的答题记录保存在各自设备浏览器本地。通过下方<strong>同步链接</strong>或<strong>同步码</strong>，可将 PC 与手机端的答题进度、错题集与收藏夹一键同步。
+        </p>
+        <p id="sync-summary" style="font-size:13px;color:var(--text);font-weight:600;margin:0 0 12px;"></p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+          <button id="copy-sync-link-btn" class="btn btn-primary" type="button">复制同步链接（推荐）</button>
+          <button id="copy-sync-code-btn" class="btn" type="button">复制同步码</button>
+        </div>
+
+        <div class="field" style="padding-top:14px;border-top:1px solid var(--border);">
+          <label for="sync-input">接收另一台设备的进度（粘贴同步链接或同步码）</label>
+          <textarea id="sync-input" style="min-height:88px;font-size:13px;" placeholder="粘贴另一台设备复制的同步链接（#sync=...）或 FEQ1:... 同步码"></textarea>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button id="sync-merge-btn" class="btn btn-primary" type="button">合并同步（保留两边已答）</button>
+          <button id="sync-overwrite-btn" class="btn btn-danger" type="button">完全覆盖本机进度</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:0;">
+          提示：把“同步链接”发到微信文件传输助手，在另一台设备点击打开即可自动完成同步。
         </p>
       </div>
     </div>
@@ -2641,20 +2671,33 @@
     $("close-cat-page-btn").onclick = closeCategoriesPage;
 
     // Modal events
-    const openModal = () => $("manage-modal").classList.remove("hidden");
+    function updateSyncSummary() {
+      const answeredCount = Object.keys(state.answers || {}).length;
+      $("sync-summary").textContent = `本机当前进度：已答 ${answeredCount} 题 · 错题 ${state.wrongIds.length} 题 · 收藏 ${state.favorites.length} 题`;
+    }
+
+    function switchManageTab(tab) {
+      document.querySelectorAll("[data-mtab]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mtab === tab);
+      });
+      $("add-form").classList.toggle("hidden", tab !== "add");
+      $("import-pane").classList.toggle("hidden", tab !== "import");
+      $("sync-pane").classList.toggle("hidden", tab !== "sync");
+      if (tab === "sync") updateSyncSummary();
+    }
+
+    const openModal = (tab = "add") => {
+      switchManageTab(typeof tab === "string" ? tab : "add");
+      $("manage-modal").classList.remove("hidden");
+    };
     const closeModal = () => $("manage-modal").classList.add("hidden");
-    $("manage-btn").onclick = openModal;
+    $("manage-btn").onclick = () => openModal("add");
+    $("open-sync-btn").onclick = () => openModal("sync");
     $("close-modal-btn").onclick = closeModal;
     $("manage-modal").onclick = (e) => { if (e.target === $("manage-modal")) closeModal(); };
 
     document.querySelectorAll("[data-mtab]").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll("[data-mtab]").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const isAdd = btn.dataset.mtab === "add";
-        $("add-form").classList.toggle("hidden", !isAdd);
-        $("import-pane").classList.toggle("hidden", isAdd);
-      };
+      btn.onclick = () => switchManageTab(btn.dataset.mtab);
     });
 
     $("add-form").onsubmit = (e) => {
@@ -2767,8 +2810,136 @@
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
 
+    // Cross-device progress sync (URL hash / sync code)
+    function encodeSyncCode() {
+      const payload = {
+        a: state.answers,
+        f: state.favorites,
+        w: state.wrongIds,
+        c: state.category,
+        m: state.mode,
+        i: state.currentIndex
+      };
+      const json = JSON.stringify(payload);
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      const b64url = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return `FEQ1:${b64url}`;
+    }
+
+    function decodeSyncPayload(rawInput) {
+      let text = String(rawInput || "").trim();
+      if (!text) return null;
+      const hashMatch = text.match(/[#&?]sync=([^&\s]+)/i);
+      if (hashMatch) text = decodeURIComponent(hashMatch[1]);
+      if (!text.startsWith("FEQ1:")) return null;
+      try {
+        let b64 = text.slice(5).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let idx = 0; idx < bin.length; idx++) bytes[idx] = bin.charCodeAt(idx);
+        const obj = JSON.parse(new TextDecoder().decode(bytes));
+        if (!obj || typeof obj !== "object") return null;
+        return {
+          a: obj.a && typeof obj.a === "object" ? obj.a : {},
+          f: Array.isArray(obj.f) ? obj.f : [],
+          w: Array.isArray(obj.w) ? obj.w : [],
+          c: typeof obj.c === "string" ? obj.c : "全部",
+          m: obj.m === "exam" ? "exam" : "instant",
+          i: Number.isInteger(obj.i) && obj.i >= 0 ? obj.i : 0
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function applySyncPayload(incoming, mode = "merge") {
+      if (!incoming) return false;
+      if (mode === "overwrite") {
+        state.answers = { ...incoming.a };
+        state.favorites = [...new Set(incoming.f)];
+        state.wrongIds = [...new Set(incoming.w)];
+        state.category = incoming.c || "全部";
+        state.mode = incoming.m === "exam" ? "exam" : "instant";
+        state.currentIndex = incoming.i || 0;
+      } else {
+        state.answers = { ...state.answers, ...incoming.a };
+        state.favorites = [...new Set([...state.favorites, ...incoming.f])];
+        const mergedWrong = new Set([...state.wrongIds, ...incoming.w]);
+        if (state.mode === "instant") {
+          state.allQuestions.forEach((q) => {
+            if (state.answers[q.id] === q.answer) mergedWrong.delete(q.id);
+          });
+        }
+        state.wrongIds = [...mergedWrong];
+        if (incoming.c) state.category = incoming.c;
+        if (incoming.m) state.mode = incoming.m;
+        if (Number.isInteger(incoming.i)) state.currentIndex = incoming.i;
+      }
+      state.submitted = false;
+      state.wrongOnly = false;
+      saveMeta();
+      rebuildAllQuestions();
+      render();
+      updateSyncSummary();
+      return true;
+    }
+
+    async function copySyncText(text, successMsg) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+      } catch {
+        $("sync-input").value = text;
+        $("sync-input").select();
+        showToast("已填入下方文本框，可长按全选复制");
+      }
+    }
+
+    $("copy-sync-link-btn").onclick = () => {
+      const code = encodeSyncCode();
+      const base = location.href.split("#")[0];
+      copySyncText(`${base}#sync=${encodeURIComponent(code)}`, "已复制同步链接，在另一台设备打开即可同步");
+    };
+
+    $("copy-sync-code-btn").onclick = () => {
+      copySyncText(encodeSyncCode(), "已复制同步码，请在另一台设备粘贴导入");
+    };
+
+    $("sync-merge-btn").onclick = () => {
+      const parsed = decodeSyncPayload($("sync-input").value);
+      if (!parsed) { showToast("同步码或链接格式无效，请检查后重试"); return; }
+      applySyncPayload(parsed, "merge");
+      $("sync-input").value = "";
+      closeModal();
+      showToast(`已合并同步（当前共 ${Object.keys(state.answers).length} 题已答）`);
+    };
+
+    $("sync-overwrite-btn").onclick = () => {
+      const parsed = decodeSyncPayload($("sync-input").value);
+      if (!parsed) { showToast("同步码或链接格式无效，请检查后重试"); return; }
+      applySyncPayload(parsed, "overwrite");
+      $("sync-input").value = "";
+      closeModal();
+      showToast(`已覆盖同步（当前共 ${Object.keys(state.answers).length} 题已答）`);
+    };
+
+    function checkHashSync() {
+      const hash = location.hash || "";
+      if (!hash.includes("sync=")) return;
+      const parsed = decodeSyncPayload(hash);
+      if (parsed) {
+        applySyncPayload(parsed, "merge");
+        history.replaceState(null, "", location.pathname + location.search);
+        showToast(`已自动同步来自另一台设备的进度（共 ${Object.keys(state.answers).length} 题已答）`);
+      }
+    }
+
     // Init
     rebuildAllQuestions();
+    checkHashSync();
     render();
     loadRemoteBank(false);
   </script>
