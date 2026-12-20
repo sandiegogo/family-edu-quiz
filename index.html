@@ -621,7 +621,146 @@
     }
     footer { text-align: center; font-size: 12px; color: var(--muted); }
     footer a { color: var(--primary); text-decoration: none; }
+
+    /* Home portal & story module */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .module-card {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 22px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .module-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+    .module-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: var(--primary-soft);
+    }
+    .module-icon.story {
+      background: var(--success-soft);
+    }
+    .module-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .module-desc {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--muted);
+      margin: 0;
+      flex: 1;
+    }
+    .module-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .module-cta {
+      color: var(--primary);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .story-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .story-card {
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .story-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .story-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      line-height: 1.4;
+    }
+    .story-card-summary {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 0;
+      flex: 1;
+    }
+    .story-body p {
+      font-size: 16px;
+      line-height: 1.85;
+      margin: 0 0 14px;
+      color: var(--text);
+    }
+    .story-prompts {
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid var(--border);
+    }
+    .story-prompts h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--primary);
+    }
+    .story-prompts ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .story-parent-tip {
+      margin-top: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
     @media (max-width: 560px) {
+      .module-grid, .story-grid { grid-template-columns: 1fr; }
+      .module-card { padding: 18px; }
       .hint { display: none; }
       .card { padding: 16px; border-radius: 14px; }
       .title-group h1 { font-size: 19px; }
@@ -646,10 +785,59 @@
   <div id="toast" class="toast hidden"></div>
 
   <div class="container">
+    <!-- 首页模块入口 -->
+    <section id="home-view" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card">
+        <div class="title-group">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge">家庭教育助手</span>
+            <span id="home-status" class="badge-muted">加载中…</span>
+          </div>
+          <h1 style="margin:10px 0 6px;">家庭教育成长工具箱</h1>
+          <p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;">
+            先用选择题自省育儿认知，再通过睡前小故事帮孩子提前建立应对意识。
+          </p>
+        </div>
+      </div>
+
+      <div class="module-grid">
+        <button id="enter-quiz-btn" class="module-card" type="button">
+          <span class="module-icon" aria-hidden="true">📝</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="badge">家长自测</span>
+            <span class="badge-muted">8 大分类</span>
+          </div>
+          <h2 class="module-title">选择题模块</h2>
+          <p class="module-desc">覆盖亲子沟通、心理韧性、学习动力、习惯规则、青春期与网络等真实家庭场景，支持即答即解与跨设备同步。</p>
+          <div class="module-foot">
+            <span id="home-quiz-meta">共 0 题</span>
+            <span class="module-cta">进入答题 →</span>
+          </div>
+        </button>
+
+        <button id="enter-story-btn" class="module-card" type="button">
+          <span class="module-icon story" aria-hidden="true">📖</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="badge badge-success">亲子共读</span>
+            <span class="badge-muted">3–18 岁分阶段</span>
+          </div>
+          <h2 class="module-title">讲故事模块</h2>
+          <p class="module-desc">在阶段性问题出现之前，用睡前小故事提前“打预防针”，每篇附带启发提问与父母小提示。</p>
+          <div class="module-foot">
+            <span id="home-story-meta">共 0 篇</span>
+            <span class="module-cta">进入故事 →</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 选择题模块 -->
+    <div id="quiz-module" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
     <header class="card">
       <div class="header-top">
         <div class="title-group">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="quiz-back-home-btn" class="icon-btn" type="button" style="padding:3px 9px;font-size:12px;">← 返回首页</button>
             <span class="badge">可扩展题库</span>
             <span id="bank-status" class="badge-muted">加载题库中…</span>
           </div>
@@ -764,9 +952,45 @@
       </div>
       <div id="review-list" class="review-list"></div>
     </section>
+    </div>
+
+    <!-- 讲故事模块 -->
+    <section id="story-module" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <div class="card">
+        <div class="title-group">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="story-back-home-btn" class="icon-btn" type="button" style="padding:3px 9px;font-size:12px;">← 返回首页</button>
+            <span class="badge badge-success">亲子共读 · 提前预防</span>
+          </div>
+          <h1 id="story-module-title" style="margin:10px 0 6px;">分阶段讲故事</h1>
+          <p id="story-module-subtitle" style="margin:0;color:var(--muted);font-size:14px;">在问题发生前，用睡前小故事帮孩子提前建立应对意识</p>
+        </div>
+        <div id="story-stage-tabs" class="tabs" style="margin-top:14px;"></div>
+      </div>
+
+      <div id="story-list" class="story-grid"></div>
+
+      <article id="story-reader" class="card hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <button id="story-back-list-btn" class="icon-btn" type="button">← 返回故事列表</button>
+          <span id="story-read-time" class="badge-muted"></span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <span id="story-reader-stage" class="badge badge-success"></span>
+          <span id="story-reader-topic" class="badge-muted"></span>
+        </div>
+        <h2 id="story-reader-title" style="margin:0 0 14px;font-size:21px;line-height:1.4;"></h2>
+        <div id="story-reader-body" class="story-body"></div>
+        <div id="story-reader-prompts" class="story-prompts">
+          <h3>💬 讲完可以问孩子的启发问题</h3>
+          <ul id="story-prompts-list"></ul>
+        </div>
+        <div id="story-reader-tip" class="story-parent-tip"></div>
+      </article>
+    </section>
 
     <footer id="footer-info">
-      修改线上 <code>questions.json</code> 或点右上角「题库管理」即可随时扩展新题。
+      修改线上 <code>questions.json</code> / <code>stories.json</code> 或点「题库管理」即可随时扩展内容。
     </footer>
   </div>
 
@@ -2109,6 +2333,7 @@
 
     function render() {
       saveProgress();
+      if (typeof updateHomeMeta === "function" && typeof storyState !== "undefined") updateHomeMeta();
       $("app-title").textContent = state.title;
       $("app-subtitle").textContent = state.subtitle;
       $("bank-count-label").textContent = state.allQuestions.length;
@@ -2809,6 +3034,7 @@
         return;
       }
       if (!$("manage-modal").classList.contains("hidden")) return;
+      if ($("quiz-module").classList.contains("hidden")) return;
       if ($("quiz-view").style.display === "none") return;
       const tag = (e.target && e.target.tagName) || "";
       if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
@@ -2953,11 +3179,186 @@
       }
     }
 
+    // ===== Dual-module home & storytelling module =====
+    const FALLBACK_STORIES = {
+      title: "分阶段讲故事",
+      subtitle: "在问题发生前，用睡前小故事帮孩子提前建立应对意识",
+      stories: [
+        {
+          id: "story-001",
+          stage: "3–6岁",
+          topic: "自己穿衣与不怕犯错",
+          title: "《扣错扣子的小刺猬》",
+          readTime: "约 3 分钟",
+          summary: "小刺猬第一次自己穿外套，扣子扣歪了还着急哭鼻子，后来发现自己重扣一次其实超酷。",
+          paragraphs: [
+            "秋天早上，小刺猬要去参加森林野餐。他第一次想自己穿那件红色小外套，可是扣子滑溜溜的，扣了半天，左边多了一截，右边少了一截。",
+            "小刺猬急得眼泪汪汪，正想大喊“妈妈帮我！”，路过的小松鼠停下来笑了笑：“哎呀，你的衣服好像歪着脑袋在打招呼呢！”",
+            "妈妈蹲下来，没有伸手替他扣，只是轻轻说：“没关系呀，歪着脑袋的扣子，最喜欢被你再请回正确的家。”",
+            "小刺猬吸了吸鼻子，一颗一颗解开，又一颗一颗对准洞洞按进去。咔哒！最后那颗小扣子稳稳住进了家门！",
+            "那天在野餐会上，小刺猬跑得比谁都神气——因为虽然他慢了两分钟，但那件红外套是他自己穿好的。"
+          ],
+          prompts: [
+            "如果你像小刺猬一样把扣子扣歪了，你会想先请妈妈直接帮你，还是自己再试一次？",
+            "你最近有没有自己做成的一件小事？那时候心里是什么感觉？"
+          ],
+          parentTip: "3–6 岁是自主性萌芽期。忍住不立刻伸手代劳，允许孩子“慢半拍、扣歪一次”，孩子才能在成功体验中长出自信。"
+        }
+      ]
+    };
+
+    const storyState = {
+      title: FALLBACK_STORIES.title,
+      subtitle: FALLBACK_STORIES.subtitle,
+      stories: [...FALLBACK_STORIES.stories],
+      stage: "全部",
+      activeStoryId: null
+    };
+
+    function updateHomeMeta() {
+      const answeredCount = Object.keys(state.answers || {}).length;
+      $("home-quiz-meta").textContent = `共 ${state.allQuestions.length} 题 · 已答 ${answeredCount} 题`;
+      $("home-story-meta").textContent = `共 ${storyState.stories.length} 篇故事`;
+      $("home-status").textContent = `${state.allQuestions.length} 题 · ${storyState.stories.length} 篇故事`;
+    }
+
+    function openModule(view) {
+      $("home-view").classList.toggle("hidden", view !== "home");
+      $("quiz-module").classList.toggle("hidden", view !== "quiz");
+      $("story-module").classList.toggle("hidden", view !== "story");
+      if (view === "home") updateHomeMeta();
+      if (view === "quiz") render();
+      if (view === "story") renderStoryModule();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function getStoryStages() {
+      return ["全部", ...new Set(storyState.stories.map((s) => s.stage))];
+    }
+
+    function renderStoryModule() {
+      $("story-module-title").textContent = storyState.title;
+      $("story-module-subtitle").textContent = storyState.subtitle;
+
+      const tabsEl = $("story-stage-tabs");
+      tabsEl.innerHTML = "";
+      getStoryStages().forEach((st) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `tab${storyState.stage === st ? " active" : ""}`;
+        b.textContent = st;
+        b.onclick = () => {
+          storyState.stage = st;
+          storyState.activeStoryId = null;
+          renderStoryModule();
+        };
+        tabsEl.appendChild(b);
+      });
+
+      const listEl = $("story-list");
+      const readerEl = $("story-reader");
+      const activeStory = storyState.activeStoryId
+        ? storyState.stories.find((s) => s.id === storyState.activeStoryId)
+        : null;
+
+      if (activeStory) {
+        listEl.classList.add("hidden");
+        readerEl.classList.remove("hidden");
+        $("story-read-time").textContent = activeStory.readTime || "约 3 分钟";
+        $("story-reader-stage").textContent = activeStory.stage;
+        $("story-reader-topic").textContent = activeStory.topic || "";
+        $("story-reader-title").textContent = activeStory.title;
+
+        const bodyEl = $("story-reader-body");
+        bodyEl.innerHTML = "";
+        (activeStory.paragraphs || []).forEach((p) => {
+          const el = document.createElement("p");
+          el.textContent = p;
+          bodyEl.appendChild(el);
+        });
+
+        const promptsList = $("story-prompts-list");
+        promptsList.innerHTML = "";
+        (activeStory.prompts || []).forEach((q) => {
+          const li = document.createElement("li");
+          li.textContent = q;
+          promptsList.appendChild(li);
+        });
+        $("story-reader-prompts").classList.toggle("hidden", !(activeStory.prompts && activeStory.prompts.length));
+
+        const tipEl = $("story-reader-tip");
+        if (activeStory.parentTip) {
+          tipEl.textContent = `🎯 给父母的小提示：${activeStory.parentTip}`;
+          tipEl.classList.remove("hidden");
+        } else {
+          tipEl.classList.add("hidden");
+        }
+        return;
+      }
+
+      readerEl.classList.add("hidden");
+      listEl.classList.remove("hidden");
+      listEl.innerHTML = "";
+
+      const filtered = storyState.stage === "全部"
+        ? storyState.stories
+        : storyState.stories.filter((s) => s.stage === storyState.stage);
+
+      filtered.forEach((s) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "story-card";
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="badge badge-success">${s.stage}</span>
+            <span class="badge-muted">${s.readTime || "约 3 分钟"}</span>
+          </div>
+          <h3 class="story-card-title">${s.title}</h3>
+          <p class="story-card-summary">${s.summary || ""}</p>
+          <div style="font-size:12px;color:var(--primary);font-weight:700;">主题：${s.topic || "预防教育"} →</div>
+        `;
+        card.onclick = () => {
+          storyState.activeStoryId = s.id;
+          renderStoryModule();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+        listEl.appendChild(card);
+      });
+    }
+
+    async function loadRemoteStories() {
+      if (location.protocol === "file:") return;
+      try {
+        const res = await fetch(`./stories.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const payload = await res.json();
+        if (payload && Array.isArray(payload.stories) && payload.stories.length > 0) {
+          storyState.title = payload.title || storyState.title;
+          storyState.subtitle = payload.subtitle || storyState.subtitle;
+          storyState.stories = payload.stories;
+          updateHomeMeta();
+          if (!$("story-module").classList.contains("hidden")) renderStoryModule();
+        }
+      } catch {}
+    }
+
+    $("enter-quiz-btn").onclick = () => openModule("quiz");
+    $("enter-story-btn").onclick = () => openModule("story");
+    $("quiz-back-home-btn").onclick = () => openModule("home");
+    $("story-back-home-btn").onclick = () => openModule("home");
+    $("story-back-list-btn").onclick = () => {
+      storyState.activeStoryId = null;
+      renderStoryModule();
+    };
+
     // Init
     rebuildAllQuestions();
     checkHashSync();
     render();
+    updateHomeMeta();
+    openModule("home");
     loadRemoteBank(false);
+    loadRemoteStories();
   </script>
 </body>
 </html>

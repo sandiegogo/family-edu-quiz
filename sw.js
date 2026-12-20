@@ -1,5 +1,5 @@
-const CACHE_NAME = "family-edu-quiz-v7";
-const ASSETS = ["./", "./index.html", "./questions.json", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "family-edu-quiz-v8";
+const ASSETS = ["./", "./index.html", "./questions.json", "./stories.json", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
