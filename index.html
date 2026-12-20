@@ -758,6 +758,34 @@
       line-height: 1.6;
       color: var(--muted);
     }
+    .story-guide-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .story-guide-item {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .story-guide-row {
+      display: flex;
+      gap: 8px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+    .story-guide-label {
+      color: var(--muted);
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     @media (max-width: 560px) {
       .module-grid, .story-grid { grid-template-columns: 1fr; }
       .module-card { padding: 18px; }
@@ -967,6 +995,17 @@
         </div>
         <div id="story-stage-tabs" class="tabs" style="margin-top:14px;"></div>
       </div>
+
+      <section id="story-guide-card" class="card" style="padding:16px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <strong style="font-size:15px;color:var(--text);">🧭 分阶段预防故事指南</strong>
+            <span class="badge-muted" style="margin-left:6px;">提前种下意识，少讲事后大道理</span>
+          </div>
+          <button id="toggle-story-guide-btn" class="icon-btn" type="button" style="padding:3px 10px;font-size:12px;">收起指南</button>
+        </div>
+        <div id="story-guide-body" class="story-guide-list"></div>
+      </section>
 
       <div id="story-list" class="story-grid"></div>
 
@@ -3183,6 +3222,33 @@
     const FALLBACK_STORIES = {
       title: "分阶段讲故事",
       subtitle: "在问题发生前，用睡前小故事帮孩子提前建立应对意识",
+      stageGuides: [
+        {
+          stage: "3–6岁",
+          issues: "抢东西/冲突、分离焦虑、怕犯错、依赖包办",
+          direction: "小动物轮流玩滑梯、妈妈出门一定会回来、自己穿衣闯关的小冒险"
+        },
+        {
+          stage: "6–9岁",
+          issues: "上课走神/磨蹭、输不起、被起外号/小摩擦",
+          direction: "“小马虎”找回注意力的方法、输了比赛也能站起来的小队、勇敢说“我不喜欢这个外号”"
+        },
+        {
+          stage: "9–12岁",
+          issues: "手机/游戏沉迷、盲目攀比、假写作业、同学拉拢",
+          direction: "被“神秘屏幕”偷走时间的冒险、分辨“真朋友和起哄朋友”、发现“抄近路”反而多走弯路"
+        },
+        {
+          stage: "12–15岁",
+          issues: "情绪失控、校园排挤/谣言、自我否定、死不承认",
+          direction: "每个人心里住着一头“生气小怪兽”、面对流言如何找靠山、承认错误其实是最酷的勇敢"
+        },
+        {
+          stage: "15–18岁",
+          issues: "迷茫/虚假勤奋、情感边界、压力崩溃",
+          direction: "在迷雾森林里找到自己的指南针、区分“忙碌”和“前进”、学会在喘不过气时喊停求助"
+        }
+      ],
       stories: [
         {
           id: "story-001",
@@ -3210,9 +3276,11 @@
     const storyState = {
       title: FALLBACK_STORIES.title,
       subtitle: FALLBACK_STORIES.subtitle,
+      stageGuides: [...FALLBACK_STORIES.stageGuides],
       stories: [...FALLBACK_STORIES.stories],
       stage: "全部",
-      activeStoryId: null
+      activeStoryId: null,
+      guideExpanded: true
     };
 
     function updateHomeMeta() {
@@ -3257,11 +3325,15 @@
 
       const listEl = $("story-list");
       const readerEl = $("story-reader");
+      const guideCard = $("story-guide-card");
+      const guideBody = $("story-guide-body");
+      const guideToggle = $("toggle-story-guide-btn");
       const activeStory = storyState.activeStoryId
         ? storyState.stories.find((s) => s.id === storyState.activeStoryId)
         : null;
 
       if (activeStory) {
+        guideCard.classList.add("hidden");
         listEl.classList.add("hidden");
         readerEl.classList.remove("hidden");
         $("story-read-time").textContent = activeStory.readTime || "约 3 分钟";
@@ -3297,6 +3369,47 @@
       }
 
       readerEl.classList.add("hidden");
+      guideCard.classList.remove("hidden");
+      guideToggle.textContent = storyState.guideExpanded ? "收起指南" : "展开指南";
+      guideBody.classList.toggle("hidden", !storyState.guideExpanded);
+      guideBody.innerHTML = "";
+      const visibleGuides = storyState.stage === "全部"
+        ? storyState.stageGuides
+        : storyState.stageGuides.filter((g) => g.stage === storyState.stage);
+      visibleGuides.forEach((g) => {
+        const item = document.createElement("div");
+        item.className = "story-guide-item";
+        const head = document.createElement("div");
+        head.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+        const badge = document.createElement("span");
+        badge.className = "badge badge-success";
+        badge.textContent = g.stage;
+        head.appendChild(badge);
+        if (storyState.stage === "全部") {
+          const jump = document.createElement("button");
+          jump.type = "button";
+          jump.className = "icon-btn";
+          jump.style.cssText = "padding:2px 8px;font-size:12px;";
+          jump.textContent = "只看此阶段 →";
+          jump.onclick = () => {
+            storyState.stage = g.stage;
+            storyState.activeStoryId = null;
+            renderStoryModule();
+          };
+          head.appendChild(jump);
+        }
+        const r1 = document.createElement("div");
+        r1.className = "story-guide-row";
+        r1.innerHTML = `<span class="story-guide-label">预防问题：</span><span>${g.issues}</span>`;
+        const r2 = document.createElement("div");
+        r2.className = "story-guide-row";
+        r2.innerHTML = `<span class="story-guide-label">故事方向：</span><span>${g.direction}</span>`;
+        item.appendChild(head);
+        item.appendChild(r1);
+        item.appendChild(r2);
+        guideBody.appendChild(item);
+      });
+
       listEl.classList.remove("hidden");
       listEl.innerHTML = "";
 
@@ -3335,6 +3448,9 @@
         if (payload && Array.isArray(payload.stories) && payload.stories.length > 0) {
           storyState.title = payload.title || storyState.title;
           storyState.subtitle = payload.subtitle || storyState.subtitle;
+          if (Array.isArray(payload.stageGuides) && payload.stageGuides.length > 0) {
+            storyState.stageGuides = payload.stageGuides;
+          }
           storyState.stories = payload.stories;
           updateHomeMeta();
           if (!$("story-module").classList.contains("hidden")) renderStoryModule();
@@ -3346,6 +3462,10 @@
     $("enter-story-btn").onclick = () => openModule("story");
     $("quiz-back-home-btn").onclick = () => openModule("home");
     $("story-back-home-btn").onclick = () => openModule("home");
+    $("toggle-story-guide-btn").onclick = () => {
+      storyState.guideExpanded = !storyState.guideExpanded;
+      renderStoryModule();
+    };
     $("story-back-list-btn").onclick = () => {
       storyState.activeStoryId = null;
       renderStoryModule();
